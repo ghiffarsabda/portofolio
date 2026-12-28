@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	// Canva SVG export, trimmed to the lettering
-	import name from '#lib/assets/name.svg';
+	import name from '#lib/assets/name.svg?raw';
 	import { tiles, VIEW_BOX } from '#lib/name-tiles.ts';
+	import { barChart, coinStacks, flowerPop, impactDust } from '#lib/pixel-effects.ts';
 
 	type Agent = { el: Element; x: number; y: number };
 	type Box = HTMLElement | SVGElement;
@@ -44,7 +45,7 @@
 		const r = target.getBoundingClientRect();
 		const [left, top] = [r.left - pad, r.top - pad];
 		const [width, height] = [r.width + pad * 2, r.height + pad * 2];
-		await move(agent, left, top, 600);
+		await move(agent, left, top, 400);
 		Object.assign(box.style, {
 			left: `${left}px`,
 			top: `${top}px`,
@@ -54,9 +55,9 @@
 		});
 		box.animate(
 			{ width: ['0px', `${width}px`], height: ['0px', `${height}px`] },
-			{ duration: 700, easing: EASE }
+			{ duration: 470, easing: EASE }
 		);
-		await move(agent, left + width, top + height, 700);
+		await move(agent, left + width, top + height, 470);
 	}
 
 	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. */
@@ -65,9 +66,9 @@
 		const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
 		const x = clamp(cx + rand(-180, 180), innerWidth);
 		const y = clamp(cy + rand(90, 220) * (Math.random() < 0.5 ? -1 : 1), innerHeight);
-		await move(agent, x, y, rand(140, 240));
+		await move(agent, x, y, rand(95, 160));
 
-		const duration = rand(260, 400);
+		const duration = rand(175, 265);
 		el.style.opacity = '1';
 		el.animate(
 			{
@@ -77,7 +78,7 @@
 			{ duration, easing: EASE }
 		);
 		await move(agent, cx, cy, duration);
-		el.animate({ color: [ACCENT, '#fff'] }, 350);
+		el.animate({ color: [ACCENT, '#fff'] }, 230);
 	}
 
 	async function play(tileLayer: SVGSVGElement, overlay: HTMLElement) {
@@ -89,11 +90,11 @@
 		const [nameBox, subtitleBox] = overlay.querySelectorAll<HTMLElement>('.box');
 		const blocks = [...tileLayer.children] as SVGElement[];
 		blocks.sort(() => Math.random() - 0.5);
-		const words = [...subtitle.querySelectorAll('span')].reverse();
+		const words = [...subtitle.querySelectorAll<HTMLElement>(':scope > span')].reverse();
 		const unit = tileLayer.getBoundingClientRect().width / 1420;
 
 		const nameReady = drawBox(agents[0], nameBox, heading);
-		const subtitleReady = sleep(350).then(() => drawBox(agents[1], subtitleBox, subtitle));
+		const subtitleReady = sleep(230).then(() => drawBox(agents[1], subtitleBox, subtitle));
 
 		await Promise.all(
 			agents.map(async (agent, i) => {
@@ -104,13 +105,53 @@
 					while ((el = words.pop())) await place(agent, el, 1);
 				}
 				await nameReady;
-				if (i > 2) await sleep(rand(0, 400));
+				if (i > 2) await sleep(rand(0, 265));
 				while ((el = blocks.pop())) await place(agent, el, unit);
 				const exit = offscreen();
-				await move(agent, exit.x, exit.y, 600);
+				await move(agent, exit.x, exit.y, 400);
 			})
 		);
-		await overlay.animate({ opacity: [1, 0] }, { duration: 250, fill: 'forwards' }).finished;
+		await overlay.animate({ opacity: [1, 0] }, { duration: 170, fill: 'forwards' }).finished;
+		await burst(tileLayer);
+	}
+
+	/** Every block of the name drifts apart, hangs for a moment, then slams back. */
+	async function burst(tileLayer: SVGSVGElement) {
+		const blocks = [...tileLayer.children] as SVGPolygonElement[];
+		await Promise.all(
+			blocks.map((block) => {
+				const { x, y, width, height } = block.getBBox();
+				const dx = (x + width / 2 - 715) * 0.03 + rand(-4, 4);
+				const dy = (y + height / 2 - 66) * 0.35 + rand(-4, 4);
+				return block.animate(
+					[
+						{ transform: translate(0, 0), easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+						{ transform: translate(dx, dy), offset: 0.55 },
+						{ transform: translate(dx * 1.06, dy * 1.06), offset: 0.76, easing: 'cubic-bezier(0.7, 0, 1, 1)' },
+						{ transform: translate(0, 0) }
+					],
+					600
+				).finished;
+			})
+		);
+	}
+
+	/** Shake that dies down. Percentages keep it in proportion to the name. */
+	function shake(el: HTMLElement) {
+		const hits = [[0, 9], [-0.8, -7], [0.7, 5], [-0.5, -4], [0.3, 2], [0, 0]];
+		return el.animate({ transform: hits.map(([x, y]) => `translate(${x}%, ${y}%)`) }, 320).finished;
+	}
+
+	/** The name's impact, then the subtitle's bold words show off. */
+	async function finale() {
+		await Promise.all([
+			shake(heading.querySelector<HTMLElement>('.name')!),
+			impactDust(heading.querySelector('canvas')!)
+		]);
+		const [pretty, scale, cheap] = subtitle.querySelectorAll('canvas');
+		await flowerPop(pretty);
+		await barChart(scale, [...subtitle.querySelectorAll<HTMLElement>('.letter')]);
+		await coinStacks(cheap);
 	}
 
 	onMount(async () => {
@@ -127,12 +168,15 @@
 		} finally {
 			phase = 'done';
 		}
+		await tick();
+		await finale();
 	});
 </script>
 
 <main class:done={phase === 'done'}>
 	<h1 bind:this={heading}>
-		<img src={name} alt="Ghiffar Sabda" width="1420" height="132" />
+		<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
+		<canvas class="pop dust" aria-hidden="true"></canvas>
 		{#if phase === 'playing'}
 			<svg bind:this={tileLayer} viewBox={VIEW_BOX} aria-hidden="true">
 				{#each tiles as points}<polygon {points} />{/each}
@@ -140,10 +184,10 @@
 		{/if}
 	</h1>
 	<p bind:this={subtitle}>
-		<span><b>A builder</b></span> <span>of</span> <span><b>pretty</b></span> <span>things</span>
+		<span><b>A builder</b></span> <span>of</span> <span><b>pretty<canvas class="pop" aria-hidden="true"></canvas></b></span> <span>things</span>
 		<span>that</span><br />
-		<span>Runs</span> <span>at</span> <span><b>scale</b>,</span> <span>and</span> <span>runs</span>
-		<span><b>cheap</b>.</span>
+		<span>Runs</span> <span>at</span> <span><b>{#each 'scale' as letter}<span class="letter">{letter}</span>{/each}<canvas aria-hidden="true"></canvas></b>,</span> <span>and</span> <span>runs</span>
+		<span><b>cheap</b>.<canvas class="coins" aria-hidden="true"></canvas></span>
 	</p>
 </main>
 
@@ -178,10 +222,12 @@
 		margin: 0 0 1.4rem; /* leaves room for both bounding boxes */
 	}
 
-	img {
+	.name,
+	.name :global(svg) {
 		display: block;
 		width: 100%;
 		height: auto;
+		overflow: visible;
 	}
 
 	h1 svg {
@@ -203,15 +249,46 @@
 		font: 400 min(1.85rem, 3.46vw) / 1.32 'TT Interphases Mono', 'Space Mono', monospace;
 	}
 
-	span {
+	p span {
 		display: inline-block;
 	}
 
 	/* Hidden until the swarm has built it; visible straight away without JS or with reduced motion */
 	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-		main:not(.done) :is(img, span) {
+		main:not(.done) :is(.name, p > span) {
 			opacity: 0;
 		}
+	}
+
+	b,
+	p > span {
+		position: relative;
+	}
+
+	canvas {
+		position: absolute;
+		left: 50%;
+		bottom: 0.36em; /* the text's baseline */
+		width: 0;
+		translate: -50% 0;
+		image-rendering: pixelated;
+		pointer-events: none;
+	}
+
+	.pop {
+		bottom: 50%;
+		translate: -50% 50%;
+	}
+
+	/* Same pixel size as the subtitle's effects */
+	.dust {
+		font-size: min(1.85rem, 3.46vw);
+	}
+
+	.coins {
+		left: calc(100% + 0.1em);
+		bottom: 0.28em; /* baseline, measured from the line box */
+		translate: none;
 	}
 
 	.overlay {
