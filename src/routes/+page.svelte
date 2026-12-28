@@ -1,2 +1,260 @@
-<h1>Welcome to SvelteKit</h1>
-<p>Visit <a href="https://svelte.dev/docs/kit">svelte.dev/docs/kit</a> to read the documentation</p>
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	// Canva SVG export, trimmed to the lettering
+	import name from '#lib/assets/name.svg';
+	import { tiles, VIEW_BOX } from '#lib/name-tiles.ts';
+
+	type Agent = { el: Element; x: number; y: number };
+	type Box = HTMLElement | SVGElement;
+
+	const AGENTS = 20;
+	const ACCENT = '#ff4800';
+	const EASE = 'cubic-bezier(0.3, 0, 0.2, 1)';
+
+	let phase = $state<'idle' | 'playing' | 'done'>('idle');
+	let heading: HTMLElement;
+	let subtitle: HTMLElement;
+	let tileLayer = $state<SVGSVGElement>();
+	let overlay = $state<HTMLElement>();
+
+	const rand = (min: number, max: number) => min + Math.random() * (max - min);
+	const clamp = (v: number, max: number) => Math.min(Math.max(v, 8), max - 24);
+	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+	const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
+
+	/** A random point just outside the viewport. */
+	function offscreen() {
+		const [w, h] = [innerWidth, innerHeight];
+		return Math.random() < 0.5
+			? { x: Math.random() < 0.5 ? -40 : w + 40, y: rand(0, h) }
+			: { x: rand(0, w), y: Math.random() < 0.5 ? -40 : h + 40 };
+	}
+
+	function move(agent: Agent, x: number, y: number, duration: number) {
+		const from = translate(agent.x, agent.y);
+		const to = translate(x, y);
+		Object.assign(agent, { x, y });
+		(agent.el as HTMLElement).style.transform = to;
+		return agent.el.animate({ transform: [from, to] }, { duration, easing: EASE }).finished;
+	}
+
+	/** Drag out a bounding box around `target`. */
+	async function drawBox(agent: Agent, box: HTMLElement, target: HTMLElement) {
+		const pad = 8;
+		const r = target.getBoundingClientRect();
+		const [left, top] = [r.left - pad, r.top - pad];
+		const [width, height] = [r.width + pad * 2, r.height + pad * 2];
+		await move(agent, left, top, 600);
+		Object.assign(box.style, {
+			left: `${left}px`,
+			top: `${top}px`,
+			width: `${width}px`,
+			height: `${height}px`,
+			opacity: '1'
+		});
+		box.animate(
+			{ width: ['0px', `${width}px`], height: ['0px', `${height}px`] },
+			{ duration: 700, easing: EASE }
+		);
+		await move(agent, left + width, top + height, 700);
+	}
+
+	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. */
+	async function place(agent: Agent, el: Box, unit: number) {
+		const r = el.getBoundingClientRect();
+		const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
+		const x = clamp(cx + rand(-180, 180), innerWidth);
+		const y = clamp(cy + rand(90, 220) * (Math.random() < 0.5 ? -1 : 1), innerHeight);
+		await move(agent, x, y, rand(140, 240));
+
+		const duration = rand(260, 400);
+		el.style.opacity = '1';
+		el.animate(
+			{
+				transform: [translate((x - cx) / unit, (y - cy) / unit), translate(0, 0)],
+				color: [ACCENT, ACCENT]
+			},
+			{ duration, easing: EASE }
+		);
+		await move(agent, cx, cy, duration);
+		el.animate({ color: [ACCENT, '#fff'] }, 350);
+	}
+
+	async function play(tileLayer: SVGSVGElement, overlay: HTMLElement) {
+		const agents: Agent[] = [...overlay.querySelectorAll('.cursor')].map((el) => {
+			const agent = { el, ...offscreen() };
+			(el as HTMLElement).style.transform = translate(agent.x, agent.y);
+			return agent;
+		});
+		const [nameBox, subtitleBox] = overlay.querySelectorAll<HTMLElement>('.box');
+		const blocks = [...tileLayer.children] as SVGElement[];
+		blocks.sort(() => Math.random() - 0.5);
+		const words = [...subtitle.querySelectorAll('span')].reverse();
+		const unit = tileLayer.getBoundingClientRect().width / 1420;
+
+		const nameReady = drawBox(agents[0], nameBox, heading);
+		const subtitleReady = sleep(350).then(() => drawBox(agents[1], subtitleBox, subtitle));
+
+		await Promise.all(
+			agents.map(async (agent, i) => {
+				let el: Box | undefined;
+				// Agents 1 and 2 set the subtitle, then help with the name.
+				if (i === 1 || i === 2) {
+					await subtitleReady;
+					while ((el = words.pop())) await place(agent, el, 1);
+				}
+				await nameReady;
+				if (i > 2) await sleep(rand(0, 400));
+				while ((el = blocks.pop())) await place(agent, el, unit);
+				const exit = offscreen();
+				await move(agent, exit.x, exit.y, 600);
+			})
+		);
+		await overlay.animate({ opacity: [1, 0] }, { duration: 250, fill: 'forwards' }).finished;
+	}
+
+	onMount(async () => {
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			phase = 'done';
+			return;
+		}
+		try {
+			// Measure with the real font, but don't wait forever for it.
+			await Promise.race([document.fonts.ready, sleep(1000)]);
+			phase = 'playing';
+			await tick();
+			if (tileLayer && overlay) await play(tileLayer, overlay);
+		} finally {
+			phase = 'done';
+		}
+	});
+</script>
+
+<main class:done={phase === 'done'}>
+	<h1 bind:this={heading}>
+		<img src={name} alt="Ghiffar Sabda" width="1420" height="132" />
+		{#if phase === 'playing'}
+			<svg bind:this={tileLayer} viewBox={VIEW_BOX} aria-hidden="true">
+				{#each tiles as points}<polygon {points} />{/each}
+			</svg>
+		{/if}
+	</h1>
+	<p bind:this={subtitle}>
+		<span><b>A builder</b></span> <span>of</span> <span><b>pretty</b></span> <span>things</span>
+		<span>that</span><br />
+		<span>Runs</span> <span>at</span> <span><b>scale</b>,</span> <span>and</span> <span>runs</span>
+		<span><b>cheap</b>.</span>
+	</p>
+</main>
+
+{#if phase === 'playing'}
+	<div class="overlay" bind:this={overlay} style:--accent={ACCENT} aria-hidden="true">
+		<div class="box"><i>Name area</i></div>
+		<div class="box below"><i>Subtitle area</i></div>
+		{#each { length: AGENTS }}
+			<svg class="cursor" viewBox="0 0 20 22">
+				<path d="M2 2v15.5l4.3-3.8 2.9 6.3 3-1.4-2.8-6.1H15z" />
+			</svg>
+		{/each}
+	</div>
+{/if}
+
+<style>
+	:global(body) {
+		margin: 0;
+		min-height: 100svh;
+		display: grid;
+		place-items: center;
+		background: #191919;
+	}
+
+	main {
+		width: min(48rem, 90vw);
+		color: #fff;
+	}
+
+	h1 {
+		position: relative;
+		margin: 0 0 1.4rem; /* leaves room for both bounding boxes */
+	}
+
+	img {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	h1 svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+	}
+
+	polygon {
+		fill: currentColor;
+		opacity: 0;
+	}
+
+	p {
+		width: fit-content;
+		margin: 0;
+		font: 400 min(1.85rem, 3.46vw) / 1.32 'TT Interphases Mono', 'Space Mono', monospace;
+	}
+
+	span {
+		display: inline-block;
+	}
+
+	/* Hidden until the swarm has built it; visible straight away without JS or with reduced motion */
+	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+		main:not(.done) :is(img, span) {
+			opacity: 0;
+		}
+	}
+
+	.overlay {
+		position: fixed;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+
+	.box {
+		position: absolute;
+		box-sizing: border-box;
+		border: 1.5px solid var(--accent);
+		opacity: 0;
+	}
+
+	.box i {
+		position: absolute;
+		left: -1.5px;
+		bottom: calc(100% + 1.5px);
+		padding: 2px 6px;
+		background: var(--accent);
+		color: #191919;
+		font: 700 12px/1.3 'Space Mono', monospace;
+		white-space: nowrap;
+	}
+
+	/* The gap above the subtitle is too tight for a label */
+	.box.below i {
+		top: calc(100% + 1.5px);
+		bottom: auto;
+	}
+
+	.cursor {
+		position: absolute;
+		/* put the arrow's tip on the agent's position */
+		left: -2px;
+		top: -2px;
+		width: 20px;
+		height: 22px;
+		fill: var(--accent);
+		stroke: #fff;
+		stroke-width: 1.5;
+		stroke-linejoin: round;
+	}
+</style>
