@@ -3,7 +3,7 @@
 	// Canva SVG export, trimmed to the lettering
 	import name from '#lib/assets/name.svg?raw';
 	import { tiles, VIEW_BOX } from '#lib/name-tiles.ts';
-	import { barChart, coinStacks, flowerPop, impactDust } from '#lib/pixel-effects.ts';
+	import { barChart, coinStacks, flowerPop, impactDust, pixelScatter } from '#lib/pixel-effects.ts';
 
 	type Agent = { el: Element; x: number; y: number };
 	type Box = HTMLElement | SVGElement;
@@ -96,50 +96,52 @@
 		const nameReady = drawBox(agents[0], nameBox, heading);
 		const subtitleReady = sleep(230).then(() => drawBox(agents[1], subtitleBox, subtitle));
 
-		await Promise.all(
-			agents.map(async (agent, i) => {
-				let el: Box | undefined;
-				// Agents 1 and 2 set the subtitle, then help with the name.
-				if (i === 1 || i === 2) {
-					await subtitleReady;
-					while ((el = words.pop())) await place(agent, el, 1);
-				}
-				await nameReady;
-				if (i > 2) await sleep(rand(0, 265));
-				while ((el = blocks.pop())) await place(agent, el, unit);
-				const exit = offscreen();
-				await move(agent, exit.x, exit.y, 400);
-			})
-		);
-		await overlay.animate({ opacity: [1, 0] }, { duration: 170, fill: 'forwards' }).finished;
-		await burst(tileLayer);
-	}
+		const work = agents.map(async (agent, i) => {
+			let el: Box | undefined;
+			// Agents 1 and 2 set the subtitle, then help with the name.
+			if (i === 1 || i === 2) {
+				await subtitleReady;
+				while ((el = words.pop())) await place(agent, el, 1);
+			}
+			await nameReady;
+			if (i > 2) await sleep(rand(0, 265));
+			while ((el = blocks.pop())) await place(agent, el, unit);
+		});
+		// Each cursor leaves as soon as it runs out of work
+		work.forEach(async (job, i) => {
+			await job;
+			const exit = offscreen();
+			move(agents[i], exit.x, exit.y, 400);
+		});
+		await Promise.all(work);
 
-	/** Every block of the name drifts apart, hangs for a moment, then slams back. */
-	async function burst(tileLayer: SVGSVGElement) {
-		const blocks = [...tileLayer.children] as SVGPolygonElement[];
-		await Promise.all(
-			blocks.map((block) => {
-				const { x, y, width, height } = block.getBBox();
-				const dx = (x + width / 2 - 715) * 0.03 + rand(-4, 4);
-				const dy = (y + height / 2 - 66) * 0.35 + rand(-4, 4);
-				return block.animate(
-					[
-						{ transform: translate(0, 0), easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-						{ transform: translate(dx, dy), offset: 0.55 },
-						{ transform: translate(dx * 1.06, dy * 1.06), offset: 0.76, easing: 'cubic-bezier(0.7, 0, 1, 1)' },
-						{ transform: translate(0, 0) }
-					],
-					600
-				).finished;
-			})
-		);
+		// Everything is placed: scatter right away, while the boxes fade and the last cursors leave
+		for (const box of [nameBox, subtitleBox]) {
+			box.animate({ opacity: [1, 0] }, { duration: 170, fill: 'forwards' });
+		}
+		// Swap the blocks for pixels in the same frame the canvas first draws
+		requestAnimationFrame(() => (tileLayer.style.opacity = '0'));
+		await pixelScatter(heading.querySelector('canvas')!, tiles);
 	}
 
 	/** Shake that dies down. Percentages keep it in proportion to the name. */
 	function shake(el: HTMLElement) {
 		const hits = [[0, 9], [-0.8, -7], [0.7, 5], [-0.5, -4], [0.3, 2], [0, 0]];
 		return el.animate({ transform: hits.map(([x, y]) => `translate(${x}%, ${y}%)`) }, 320).finished;
+	}
+
+	/** A line rushes in from the left, lingers under the word, then rushes out to the right. */
+	function slideUnderline(word: Element) {
+		return word.animate(
+			[
+				{ clipPath: 'inset(0 100% 0 0)', easing: 'cubic-bezier(0.1, 0.8, 0.3, 1)' },
+				{ clipPath: 'inset(0 8% 0 0)', offset: 0.25 },
+				{ clipPath: 'inset(0 0 0 0)', offset: 0.5 },
+				{ clipPath: 'inset(0 0 0 8%)', offset: 0.75, easing: 'cubic-bezier(0.7, 0, 0.9, 0.2)' },
+				{ clipPath: 'inset(0 0 0 100%)' }
+			],
+			{ duration: 900, pseudoElement: '::after' }
+		).finished;
 	}
 
 	/** The name's impact, then the subtitle's bold words show off. */
@@ -149,6 +151,7 @@
 			impactDust(heading.querySelector('canvas')!)
 		]);
 		const [pretty, scale, cheap] = subtitle.querySelectorAll('canvas');
+		await slideUnderline(subtitle.querySelector('.underline')!);
 		await flowerPop(pretty);
 		await barChart(scale, [...subtitle.querySelectorAll<HTMLElement>('.letter')]);
 		await coinStacks(cheap);
@@ -173,7 +176,7 @@
 	});
 </script>
 
-<main class:done={phase === 'done'}>
+<main class:done={phase === 'done'} style:--accent={ACCENT}>
 	<h1 bind:this={heading}>
 		<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
 		<canvas class="pop dust" aria-hidden="true"></canvas>
@@ -184,7 +187,7 @@
 		{/if}
 	</h1>
 	<p bind:this={subtitle}>
-		<span><b>A builder</b></span> <span>of</span> <span><b>pretty<canvas class="pop" aria-hidden="true"></canvas></b></span> <span>things</span>
+		<span><b>A <span class="underline">builder</span></b></span> <span>of</span> <span><b>pretty<canvas class="pop" aria-hidden="true"></canvas></b></span> <span>things</span>
 		<span>that</span><br />
 		<span>Runs</span> <span>at</span> <span><b>{#each 'scale' as letter}<span class="letter">{letter}</span>{/each}<canvas aria-hidden="true"></canvas></b>,</span> <span>and</span> <span>runs</span>
 		<span><b>cheap</b>.<canvas class="coins" aria-hidden="true"></canvas></span>
@@ -263,6 +266,19 @@
 	b,
 	p > span {
 		position: relative;
+	}
+
+	.underline {
+		position: relative;
+	}
+
+	.underline::after {
+		content: '';
+		position: absolute;
+		inset: auto 0 0.18em;
+		height: 0.1em;
+		background: var(--accent);
+		clip-path: inset(0 100% 0 0);
 	}
 
 	canvas {

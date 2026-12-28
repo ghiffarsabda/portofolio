@@ -74,16 +74,68 @@ export function flowerPop(canvas: HTMLCanvasElement) {
 	return run(canvas, w, h, 5 * 35 + life, draw, { hold: 0 });
 }
 
+// Canvas around the name: the name itself is 260 x 24 art pixels, the rest is room to scatter
+const [NAME_W, NAME_H] = [260, 24];
+const [STAGE_W, STAGE_H] = [280, 84];
+
+/** The name breaks into chunky pixels that scatter, hang for a moment, then snap back. */
+export function pixelScatter(canvas: HTMLCanvasElement, tiles: string[]) {
+	const [left, top] = [(STAGE_W - NAME_W) / 2, (STAGE_H - NAME_H) / 2];
+
+	// Rasterise the lettering to find which pixels it covers
+	const ctx = new OffscreenCanvas(NAME_W, NAME_H).getContext('2d')!;
+	const scale = NAME_W / 1420;
+	ctx.setTransform(scale, 0, 0, scale, -5 * scale, 0);
+	for (const points of tiles) ctx.fill(new Path2D(`M${points}Z`));
+	const { data } = ctx.getImageData(0, 0, NAME_W, NAME_H);
+
+	// Each block splits into four chunks that fly as one piece
+	const chunks = tiles.map((points) => {
+		const corners = points.split(' ').map((p) => p.split(',').map(Number));
+		const [xs, ys] = [corners.map((c) => (c[0] - 5) * scale), corners.map((c) => c[1] * scale)];
+		const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+		const moves = Array.from({ length: 4 }, () => {
+			const angle = rand(0, Math.PI * 2);
+			const distance = rand(2, 7);
+			return { dx: Math.cos(angle) * distance, dy: Math.sin(angle) * distance };
+		});
+		return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0, moves };
+	});
+	const pixels = Array.from({ length: NAME_W * NAME_H }, (_, i) => i)
+		.filter((i) => data[i * 4 + 3] > 127)
+		.map((i) => {
+			const [x, y] = [i % NAME_W, Math.floor(i / NAME_W)];
+			const [px, py] = [x + 0.5, y + 0.5];
+			const outside = (c: (typeof chunks)[number]) =>
+				Math.max(Math.abs(px - c.cx) - c.w / 2, Math.abs(py - c.cy) - c.h / 2);
+			const block = chunks.reduce((a, b) => (outside(b) < outside(a) ? b : a));
+			const move = block.moves[(px < block.cx ? 0 : 1) + (py < block.cy ? 0 : 2)];
+			return { x: left + x, y: top + y, ...move };
+		});
+
+	const [out, hang, back] = [300, 130, 130];
+	const draw: Draw = (ctx, t) => {
+		const spread =
+			easeOut(progress(t, 0, out)) *
+			(1 + 0.1 * progress(t, out, hang)) *
+			(1 - progress(t, out + hang, back) ** 3);
+		ctx.fillStyle = '#fff';
+		for (const { x, y, dx, dy } of pixels) {
+			ctx.fillRect(x + Math.round(dx * spread), y + Math.round(dy * spread), 1, 1);
+		}
+	};
+	return run(canvas, STAGE_W, STAGE_H, out + hang + back, draw, { hold: 0 });
+}
+
 /** White dust knocked out of the name's top and bottom edges on impact. */
 export function impactDust(canvas: HTMLCanvasElement) {
-	const [w, h] = [280, 84];
-	const [nameWidth, nameHeight] = [260, 24];
+	const [w, h] = [STAGE_W, STAGE_H];
 	const duration = 480;
 	const dust = Array.from({ length: 130 }, () => {
 		const side = Math.random() < 0.5 ? -1 : 1;
 		return {
-			x: w / 2 + rand(-0.5, 0.5) * nameWidth,
-			y: h / 2 + (side * nameHeight) / 2,
+			x: w / 2 + rand(-0.5, 0.5) * NAME_W,
+			y: h / 2 + (side * NAME_H) / 2,
 			dx: rand(-9, 9),
 			dy: side * rand(3, 26),
 			size: pick([1, 1, 2, 2, 3]),
