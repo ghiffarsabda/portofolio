@@ -45,7 +45,7 @@
 		const r = target.getBoundingClientRect();
 		const [left, top] = [r.left - pad, r.top - pad];
 		const [width, height] = [r.width + pad * 2, r.height + pad * 2];
-		await move(agent, left, top, 400);
+		await move(agent, left, top, 200);
 		Object.assign(box.style, {
 			left: `${left}px`,
 			top: `${top}px`,
@@ -55,9 +55,9 @@
 		});
 		box.animate(
 			{ width: ['0px', `${width}px`], height: ['0px', `${height}px`] },
-			{ duration: 470, easing: EASE }
+			{ duration: 235, easing: EASE }
 		);
-		await move(agent, left + width, top + height, 470);
+		await move(agent, left + width, top + height, 235);
 	}
 
 	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. */
@@ -66,9 +66,9 @@
 		const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
 		const x = clamp(cx + rand(-180, 180), innerWidth);
 		const y = clamp(cy + rand(90, 220) * (Math.random() < 0.5 ? -1 : 1), innerHeight);
-		await move(agent, x, y, rand(95, 160));
+		await move(agent, x, y, rand(48, 80));
 
-		const duration = rand(175, 265);
+		const duration = rand(88, 132);
 		el.style.opacity = '1';
 		el.animate(
 			{
@@ -78,7 +78,7 @@
 			{ duration, easing: EASE }
 		);
 		await move(agent, cx, cy, duration);
-		el.animate({ color: [ACCENT, '#fff'] }, 230);
+		el.animate({ color: [ACCENT, '#fff'] }, 115);
 	}
 
 	async function play(tileLayer: SVGSVGElement, overlay: HTMLElement) {
@@ -94,7 +94,7 @@
 		const unit = tileLayer.getBoundingClientRect().width / 1420;
 
 		const nameReady = drawBox(agents[0], nameBox, heading);
-		const subtitleReady = sleep(230).then(() => drawBox(agents[1], subtitleBox, subtitle));
+		const subtitleReady = sleep(115).then(() => drawBox(agents[1], subtitleBox, subtitle));
 
 		const work = agents.map(async (agent, i) => {
 			let el: Box | undefined;
@@ -104,20 +104,20 @@
 				while ((el = words.pop())) await place(agent, el, 1);
 			}
 			await nameReady;
-			if (i > 2) await sleep(rand(0, 265));
+			if (i > 2) await sleep(rand(0, 130));
 			while ((el = blocks.pop())) await place(agent, el, unit);
 		});
 		// Each cursor leaves as soon as it runs out of work
 		work.forEach(async (job, i) => {
 			await job;
 			const exit = offscreen();
-			move(agents[i], exit.x, exit.y, 400);
+			move(agents[i], exit.x, exit.y, 200);
 		});
 		await Promise.all(work);
 
 		// Everything is placed: scatter right away, while the boxes fade and the last cursors leave
 		for (const box of [nameBox, subtitleBox]) {
-			box.animate({ opacity: [1, 0] }, { duration: 170, fill: 'forwards' });
+			box.animate({ opacity: [1, 0] }, { duration: 85, fill: 'forwards' });
 		}
 		// Swap the blocks for pixels in the same frame the canvas first draws
 		requestAnimationFrame(() => (tileLayer.style.opacity = '0'));
@@ -216,7 +216,7 @@
 	}
 
 	main {
-		width: min(48rem, 90vw);
+		width: min(48rem, 84vw);
 		color: #fff;
 	}
 
@@ -249,7 +249,7 @@
 	p {
 		width: fit-content;
 		margin: 0;
-		font: 400 min(1.85rem, 3.46vw) / 1.32 'TT Interphases Mono', 'Space Mono', monospace;
+		font: 400 min(1.85rem, 3.23vw) / 1.32 'TT Interphases Mono', 'Space Mono', monospace;
 	}
 
 	p span {
@@ -298,7 +298,7 @@
 
 	/* Same pixel size as the subtitle's effects */
 	.dust {
-		font-size: min(1.85rem, 3.46vw);
+		font-size: min(1.85rem, 3.23vw);
 	}
 
 	.coins {
