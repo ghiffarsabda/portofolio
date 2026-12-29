@@ -19,7 +19,7 @@
 
 <div class="chapter">
 	<strong>An empty data panel</strong>
-	<span class="line">Day one</span>
+	{#if !brief}<span class="line">Day one</span>{/if}
 	<div>
 		{brief ? `Me and my partner were given this to fill in:` : `Pratama is actually a tax consulting firm, but they do have a research department around taxes and finance. On the first day, me and my partner were given this to fill in:`}
 	</div>
@@ -48,7 +48,7 @@
 
 <div class="chapter">
 	<strong>The easy part</strong>
-	<span class="line">40 of the 56</span>
+	{#if !brief}<span class="line">40 of the 56</span>{/if}
 	<a class="tile" href="https://huggingface.co/datasets/Azzindani/IDX_Financial_Statements" target="_blank" rel="noopener">
 		<strong>Someone already collected the XBRL files ↗</strong>{brief ? `yfinance filled the gaps. One simple Python script.` : `Some were missing or written poorly, so I filled those in from yfinance. One simple Python script and it works nicely.`}
 	</a>
@@ -59,7 +59,7 @@
 
 <div class="chapter">
 	<strong>And then there comes the hard part</strong>
-	<span class="line">The other 16</span>
+	{#if !brief}<span class="line">The other 16</span>{/if}
 	<div>
 		{brief ? `Not out there, or way over our budget. So, out of the annual reports it is. Then we faced a wall.` : `A lot of these don't exist anywhere openly. Even if they do, they're paid and over our budget. So we had to get them ourselves, out of annual and sustainability reports. Unfortunately, we faced a wall.`}
 	</div>
@@ -82,7 +82,7 @@
 
 <div class="chapter">
 	<strong>So we went to the companies' own websites</strong>
-	<span class="line">900+ websites in 3 days</span>
+	{#if !brief}<span class="line">900+ websites in 3 days</span>{/if}
 	<div class="tile">
 		<strong>Now I need a server, a cheap one</strong>
 		<div class="bill"><span>{brief ? `A laptop borrowed from IT` : `A laptop borrowed from IT, with Ubuntu and Tailscale`}</span><b>$0</b></div>
@@ -96,7 +96,7 @@
 
 <div class="chapter">
 	<strong>{brief ? `Pulling the data out is hard too` : `Now pulling the data out is also a hard part`}</strong>
-	<span class="line">Mostly poor scans</span>
+	{#if !brief}<span class="line">Mostly poor scans</span>{/if}
 	<div>{brief ? `OCR alone won't work, and whole PDFs are costly for an LLM. So, a RAG pipeline.` : `Every layout is different, so OCR and a Python script alone won't work. And feeding whole PDFs to an LLM is costly. So we built a proper RAG pipeline.`}</div>
 	<Pipeline {brief} />
 	<div>Yea, that's basically it.</div>
