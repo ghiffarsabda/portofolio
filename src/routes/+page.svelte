@@ -378,6 +378,13 @@
 		if (name) shown = name;
 	}
 
+	/** Closes a company from anywhere in its story, and goes back up to it. */
+	function collapse(e: MouseEvent) {
+		const item = (e.currentTarget as Element).closest('.company')!;
+		show();
+		if (item.getBoundingClientRect().top < 0) item.scrollIntoView({ behavior: prefersReducedMotion.current ? 'auto' : 'smooth' });
+	}
+
 	/** Without room for the split view there's no hovering either: companies open with a tap, whatever the pointer. */
 	const hovers = (e: MouseEvent) => (e as PointerEvent).pointerType === 'mouse' && matchMedia('(min-width: 56rem)').matches;
 
@@ -466,10 +473,10 @@
 	<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>
 {/snippet}
 
-{#snippet story({ title, subtitle, skills = [], stack = [], stats, timeline, body: Body }: History)}
+{#snippet story({ title, subtitle, short, skills = [], stack = [], stats, timeline, body: Body }: History, brief = false)}
 	<div class="story">
 		<h3>{title}</h3>
-		<div class="lead">{subtitle}</div>
+		<div class="lead">{brief ? short : subtitle}</div>
 		{#if skills.length || stack.length}
 			<ul class="tags">
 				{#each skills as skill}<li class="skill">{skill}</li>{/each}
@@ -494,8 +501,12 @@
 				{/each}
 			</div>
 		{/each}
-		{#if Body}<Body />{/if}
+		{#if Body}<Body {brief} />{/if}
 	</div>
+{/snippet}
+
+{#snippet chevron()}
+	<svg class="chevron" viewBox="8 8 16 16" aria-hidden="true"><path d="m10 13 6 6 6-6" /></svg>
 {/snippet}
 
 {#snippet cursor()}
@@ -606,13 +617,13 @@
 											<span class="line">{period}</span>
 											<span class="line">{place}</span>
 										</small>
-										<svg class="chevron" viewBox="0 0 32 32" aria-hidden="true"><path d="m10 13.5 6 6 6-6" /></svg>
+										{@render chevron()}
 									</button>
 									<div class="timeline" class:open={company === name}>
 										<div class="fold">
 											<!-- No room for a split view on phones -->
-											<div class="inline">{@render story(history[name])}</div>
-											<ol class:told={history[name].timeline}>
+											<div class="inline">{@render story(history[name], true)}</div>
+											<ol class:told={history[name].timeline || history[name].body}>
 											{#each jobs as job}
 												<li>
 													<b>{job.title}</b>
@@ -623,6 +634,9 @@
 											</ol>
 										</div>
 									</div>
+									{#if company === name}
+										<button class="collapse" transition:fade={{ duration: 200 }} onclick={collapse}>Collapse {@render chevron()}</button>
+									{/if}
 								</li>
 							{:else}
 								<li>
@@ -1031,6 +1045,7 @@
 		position: relative;
 		margin-block: -0.45rem;
 		padding-block: 0.45rem;
+		scroll-margin-top: 1.5rem;
 	}
 
 	.company button {
@@ -1057,20 +1072,41 @@
 	.chevron {
 		position: absolute;
 		right: 0;
-		top: calc(50% - 1rem);
-		width: 2rem;
-		border-radius: 50%;
-		background: #2a2a2a;
+		top: calc(50% - 0.625rem);
+		width: 1.25rem;
 		fill: none;
-		stroke: #fff;
-		stroke-width: 2;
+		stroke: currentColor;
+		stroke-width: 1.75;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		transition: rotate 0.3s cubic-bezier(0.3, 0, 0.1, 1);
 	}
 
-	[aria-expanded='true'] > .chevron {
+	[aria-expanded='true'] > .chevron,
+	.collapse > .chevron {
 		rotate: 180deg;
+	}
+
+	/* Stays in the lower part of the screen for as long as the story goes on */
+	.company .collapse {
+		position: sticky;
+		bottom: 1.5rem;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		width: fit-content;
+		margin: 1.5rem auto 0;
+		padding: 0.55rem 0.9rem 0.55rem 1.1rem;
+		border-radius: 2rem;
+		background: #fff;
+		color: #191919;
+		font-weight: 700;
+		box-shadow: 0 0.25rem 1.25rem #0008;
+	}
+
+	.collapse > .chevron {
+		position: static;
 	}
 
 	.line {
@@ -1280,12 +1316,13 @@
 
 	@media (min-width: 40rem) and (max-width: 55.99rem) {
 		.company button {
-			padding-right: 3rem;
+			padding-right: 2.25rem;
 		}
 	}
 
 	@media (min-width: 56rem) {
 		.chevron,
+		.company .collapse,
 		.inline {
 			display: none;
 		}

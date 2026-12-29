@@ -7,11 +7,13 @@ const writeUp = (name: string) => archive.find((project) => project.name === nam
 export type History = {
 	title: string;
 	subtitle: string;
+	/** The subtitle on phones */
+	short: string;
 	/** What it took, shown as tags */
 	skills?: string[];
 	stack?: string[];
 	/** For a story told with its own visuals */
-	body?: Component;
+	body?: Component<{ brief?: boolean }>;
 	stats?: [value: string, label: string][];
 	timeline?: { title: string; period: string; cards: { name: string; text: string; url?: string }[] }[];
 };
@@ -21,17 +23,20 @@ export const history: Record<string, History> = {
 	'Pratama Indomitra': {
 		title: 'What I did in Pratama as a Researcher',
 		subtitle: "And how I collected 900+ IDX listed companies' quantitative and qualitative financial data over the past 10 years in less than 30 days.",
+		short: '900+ IDX companies, 10 years of data, in less than 30 days.',
 		skills: ['Data collection', 'Web scraping', 'RAG', 'AI agents', 'OCR'],
 		stack: ['Python', 'Docling', 'Tantivy', 'Google Cloud'],
 		body: Pratama
 	},
 	'Patali Coffee': {
 		title: 'What I did in Patali Coffee as a Software Engineer',
-		subtitle: 'And how I built a custom stock management system around their already-existing POS system (ESB POS).'
+		subtitle: 'And how I built a custom stock management system around their already-existing POS system (ESB POS).',
+		short: 'A custom stock system around the POS they already had.'
 	},
 	Docilworks: {
 		title: 'What I did in Docilworks as a Whole',
 		subtitle: 'See how I progressed on Docilworks from a small e-commerce dropshipping company to one of the biggest motorpart production brands in Indonesia within 3 years.',
+		short: 'From small dropshipping company to one of the biggest motorpart brands in Indonesia, in 3 years.',
 		stats: [
 			['3 years', 'from operations to Head of IT'],
 			['2x', 'monthly revenue in 8 months'],

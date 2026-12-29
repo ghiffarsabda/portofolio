@@ -3,6 +3,8 @@
 	import docling from '#lib/assets/docling.svg';
 	import { stack } from '#lib/stack.ts';
 
+	let { brief = false }: { brief?: boolean } = $props();
+
 	const python = stack.flatMap(({ tools }) => tools).find(({ name }) => name === 'Python')!;
 
 	const EASE = 'cubic-bezier(0.3, 0, 0.1, 1)';
@@ -117,7 +119,7 @@
 
 <ol>
 	<li class="tile">
-		<strong>Scanned PDF</strong>Basically a stack of blurry pictures. A normal extractor gets nothing out of it.
+		<strong>Scanned PDF</strong>{brief ? `Basically a stack of blurry pictures.` : `Basically a stack of blurry pictures. A normal extractor gets nothing out of it.`}
 		<svg class="scene belt" viewBox="-60 -8 420 154" aria-hidden="true" {@attach inView}>
 			<rect class="box" x="-24" y="86" width="348" height="16" rx="8" />
 			{#each { length: 12 }, i}<circle class="roller" cx={-16 + (i * 332) / 11} cy="94" r="4.5" />{/each}
@@ -171,7 +173,7 @@
 		</svg>
 	</li>
 	<li class="tile">
-		<strong>Docling + OCR</strong>Turns it into a clean .md file with a table of contents, on a rented GPU. Paid with Google Cloud's free $300 credit.
+		<strong>Docling + OCR</strong>{brief ? `Turns it into clean text with a table of contents.` : `Turns it into a clean .md file with a table of contents, on a rented GPU. Paid with Google Cloud's free $300 credit.`}
 		<svg class="scene toc" viewBox="0 -20 300 210" aria-hidden="true" {@attach inView}>
 			<!-- Scanned in the middle, then moves over for its chapters -->
 			<g
@@ -241,7 +243,7 @@
 		</svg>
 	</li>
 	<li class="tile">
-		<strong>Tantivy</strong>Splits it in chunks and makes them searchable.
+		<strong>Tantivy</strong>{brief ? `Makes it searchable, in chunks.` : `Splits it in chunks and makes them searchable.`}
 		<svg class="scene tantivy" viewBox="0 0 300 172" aria-hidden="true" {@attach inView}>
 			<!-- Up, to make room for the search, and back down -->
 			<g
@@ -341,7 +343,7 @@
 		</svg>
 	</li>
 	<li class="tile">
-		<strong>AI agents</strong>Turn the question into a search, then only read the chunks that matter. Saved us billions of tokens.
+		<strong>AI agents</strong>{brief ? `Only read the chunks that matter. Saved us billions of tokens.` : `Turn the question into a search, then only read the chunks that matter. Saved us billions of tokens.`}
 		<svg class="scene agents" viewBox="0 0 300 194" aria-hidden="true" {@attach inView}>
 			<!-- The question in the middle, then up for the query, then both up for the chunks, and back -->
 			<g
@@ -509,7 +511,7 @@
 		</svg>
 	</li>
 	<li class="tile">
-		<strong>Gemini</strong>If a scan was still too poor, it just looked at the page itself. One more box filled.
+		<strong>Gemini</strong>{brief ? `Still too blurry? It just looks at the page.` : `If a scan was still too poor, it just looked at the page itself. One more box filled.`}
 		<svg class="scene gemini" viewBox="0 0 300 150" aria-hidden="true" {@attach inView}>
 			{#each scans as lines, side}
 				{@const x = side ? 210 : 6}
