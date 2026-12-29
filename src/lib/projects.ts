@@ -3,13 +3,6 @@ export type Project = { name: string; about: string; url?: string; live?: boolea
 /** `live` is only set for ventures: still running with users, or not anymore. */
 export const projects: { type: string; items: Project[] }[] = [
 	{
-		type: 'Client work',
-		items: [
-			{ name: 'KORMI Kota Bandung', about: "Website for the city's recreational sports community.", url: 'https://kormi-silk.vercel.app' },
-			{ name: 'School co-op', about: 'Savings, loans, cash book and yearly profit sharing.' }
-		]
-	},
-	{
 		type: 'Company work',
 		items: [
 			{ name: 'Patali Coffee', about: 'ERP for purchasing and stock, synced with their point of sale.' },
@@ -25,6 +18,13 @@ export const projects: { type: string; items: Project[] }[] = [
 			{ name: 'Aksesso', about: 'ERP with usage-based billing.', url: 'https://aksesso-reborn.vercel.app', live: true },
 			{ name: 'EasyNest', about: 'Nesting engine that cuts material waste for manufacturers.', live: false },
 			{ name: 'AutoJournal', about: 'Accounting by chat. Won a business funding competition.', live: false }
+		]
+	},
+	{
+		type: 'Client work',
+		items: [
+			{ name: 'KORMI Kota Bandung', about: "Website for the city's recreational sports community.", url: 'https://kormi-silk.vercel.app' },
+			{ name: 'School co-op', about: 'Savings, loans, cash book and yearly profit sharing.' }
 		]
 	},
 	{
