@@ -27,6 +27,24 @@
 	const light = (duration: number, from: number) =>
 		loop(duration, [{ fill: '#555' }, { fill: '#555', offset: from }, { fill: '#ff4800', offset: from + 0.03 }, { fill: '#ff4800' }]);
 
+	// The conveyor belt moves whatever is on it in four goes, and stands still in between
+	const BELT = 6500;
+	const GOES = [0, 0.16, 0.28, 0.42, 0.56, 0.7, 0.92, 1];
+	const roll = (xs: number[], frame = (x: number): Keyframe => ({ transform: `translateX(${x}px)` })) =>
+		loop(
+			BELT,
+			GOES.map((offset, i) => ({ ...frame(xs[Math.ceil(i / 2)]), offset, easing: EASE }))
+		);
+	const belt = (direction: number) =>
+		roll([0, 84, 189, 294, 378], (x) => ({ strokeDashoffset: x * direction })); // 378: a whole number of treads
+
+	const shake = (from: number, size: number) =>
+		loop(BELT, [
+			{ transform: 'none' },
+			...[0, -1, 1, -1, 1, -0.7, 0.7, 0].map((x, i) => ({ transform: `translateX(${x * size}px)`, offset: from + i * 0.012 })),
+			{ transform: 'none' }
+		]);
+
 	/** Starts a scene over when it scrolls into view, and stops it outside */
 	function inView(svg: Element) {
 		const observer = new IntersectionObserver(
@@ -67,53 +85,33 @@
 <ol>
 	<li class="tile">
 		<strong>Scanned PDF</strong>Basically a stack of blurry pictures. A normal extractor gets nothing out of it.
-		<svg class="scene" viewBox="0 0 300 130" aria-hidden="true" {@attach inView}>
-			<path class="wire" d="M72 55h34M194 55h34" />
-			{@render paper(24, 28, true)}
-			<g
-				{@attach loop(5000, [
-					{ transform: 'none' },
-					{ transform: 'none', offset: 0.08, easing: EASE },
-					{ transform: 'translateX(105px)', offset: 0.3 },
-					{ transform: 'translateX(105px)' }
-				])}
-			>
-				{@render paper(24, 28, true)}
+		<svg class="scene belt" viewBox="0 0 300 138" aria-hidden="true" {@attach inView}>
+			<rect class="box" x="-10" y="86" width="320" height="16" />
+			{#each { length: 11 }, i}<circle class="roller" cx={i * 30} cy="94" r="4.5" />{/each}
+			<path class="tread" d="M-10 86h320" {@attach belt(-1)} />
+			<path class="tread" d="M-10 102h320" {@attach belt(1)} />
+			<!-- In: rolls up, waits to be read, goes into the machine -->
+			<g {@attach roll([-84, 0, 105, 105, 105])}>
+				<path class="pdf" d="M27 30h26l13 13v38a3 3 0 0 1-3 3h-36a3 3 0 0 1-3-3v-48a3 3 0 0 1 3-3z" />
+				<path class="fold" d="M53 30l13 13h-10a3 3 0 0 1-3-3z" />
+				<text class="strong mid" x="45" y="68">PDF</text>
 			</g>
-			<rect
-				class="box"
-				x="108"
-				y="22"
-				width="84"
-				height="66"
-				rx="8"
-				{@attach loop(5000, [
-					{ stroke: '#555' },
-					{ stroke: '#555', offset: 0.27 },
-					{ stroke: '#ff4800', offset: 0.31 },
-					{ stroke: '#ff4800', offset: 0.42 },
-					{ stroke: '#555', offset: 0.46 },
-					{ stroke: '#555' }
-				])}
-			/>
-			<text class="mid" x="150" y="59">extractor</text>
-			<g {@attach show(5000, 0.46)}>
-				<g
-					{@attach loop(5000, [
-						{ transform: 'translateX(-60px)' },
-						{ transform: 'translateX(-60px)', offset: 0.44, easing: EASE },
-						{ transform: 'none', offset: 0.54 },
-						...[-4, 4, -3, 3, -2, 0].map((x, i) => ({ transform: `translateX(${x}px)`, offset: 0.58 + i * 0.015 })),
-						{ transform: 'none' }
-					])}
-				>
-					<rect class="sheet" x="234" y="28" width="42" height="54" rx="2" />
-					<path class="error" d="M255 40l14 25h-28z" />
-					<path class="mark" d="M255 49v7M255 60v.5" />
+			<!-- Out: an empty page, that then leaves for the next file -->
+			<g {@attach roll([-105, -105, -105, 0, 84])}>
+				<g {@attach shake(0.72, 4)}>
+					<rect class="sheet" x="234" y="30" width="42" height="54" rx="3" />
+					<path class="error" d="M255 42l14 25h-28z" />
+					<path class="mark" d="M255 51v7M255 62v.5" />
 				</g>
 			</g>
-			<text class="mid" x="45" y="112">PDF</text>
-			<text class="mid strong" x="255" y="112" {@attach show(5000, 0.56)}>no text</text>
+			<g {@attach shake(0.45, 1.5)}>
+				<rect class="box" x="100" y="12" width="100" height="74" rx="8" />
+				<text class="mid" x="150" y="60">extractor</text>
+				<circle class="roller" cx="150" cy="32" r="5" />
+				<circle class="error" cx="150" cy="32" r="5" {@attach show(BELT, 0.42, 0.56)} />
+			</g>
+			<text x="10" y="126" {@attach show(BELT, 0.06, 0.38)}>ABCD_AnnualReport.pdf</text>
+			<text class="mid strong" x="255" y="126" {@attach show(BELT, 0.7, 0.9)}>no text</text>
 		</svg>
 	</li>
 	<li class="tile">
@@ -332,6 +330,29 @@
 		padding: 1.25rem clamp(0.5rem, 4%, 2.5rem);
 		background: #1f1f1f;
 		border-radius: 0.75rem;
+	}
+
+	/* Runs from edge to edge */
+	.belt {
+		padding-inline: 0;
+	}
+
+	.tread {
+		stroke: #8a8a8a;
+		stroke-width: 3;
+		stroke-dasharray: 10 4;
+	}
+
+	.roller {
+		fill: #555;
+	}
+
+	.pdf {
+		fill: #e02d2d;
+	}
+
+	.fold {
+		fill: #ff8a80;
 	}
 
 	text {
