@@ -280,9 +280,9 @@
 			<section>
 				<h2>{type}</h2>
 				<ul>
-					{#each tools as { name, color, icon, icon2, color2, uses }}
+					{#each tools as { name, color, icon, more, uses }}
 						{#snippet label()}
-							<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#if icon2}<path fill={color2} d={icon2} />{/if}</svg>{name}
+							<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>{name}
 						{/snippet}
 						{#if uses}
 							{@const open = opened === name || hovered === name}
