@@ -279,7 +279,7 @@
 		{#each stack as { type, tools }}
 			<section>
 				<h2>{type}</h2>
-				<ul>
+				<ul class:three={tools.length > 2}>
 					{#each tools as { name, color, icon, more, uses }}
 						{#snippet label()}
 							<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>{name}
@@ -381,6 +381,11 @@
 		grid-template-columns: repeat(2, auto);
 		gap: 1.5rem clamp(1rem, 4.4vw, 2.5rem);
 		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
+		/* text size of the groups with two tools and with three */
+		--two: 1;
+		--three: 1;
+		--uses: 1;
+		--row-gap: 0.7rem;
 	}
 
 	@media (min-width: 22.5rem) {
@@ -392,6 +397,11 @@
 	@media (min-width: 56rem) {
 		.stack {
 			grid-template-columns: repeat(5, auto);
+			column-gap: 2rem;
+			--two: 1.15;
+			--three: 0.9;
+			--uses: 0.85;
+			--row-gap: 0.6rem;
 		}
 	}
 
@@ -403,6 +413,21 @@
 		align-content: start;
 		justify-items: start;
 		gap: 0.7rem;
+	}
+
+	/* Two tools fill the same height as three: 3 rows + 2 gaps - 2 rows (a row is 1.3em) */
+	.stack section > ul {
+		--size: var(--two);
+		gap: calc(3.9em * var(--three) + 2 * var(--row-gap) - 2.6em * var(--two));
+	}
+
+	.stack section > ul.three {
+		--size: var(--three);
+		gap: var(--row-gap);
+	}
+
+	section > ul > li {
+		font-size: calc(1em * var(--size));
 	}
 
 	h2 {
@@ -444,6 +469,7 @@
 		display: grid;
 		grid-template-rows: 0fr;
 		visibility: hidden;
+		font-size: calc(1em * var(--uses) / var(--size)); /* same size in every group */
 		contain: inline-size; /* long names don't widen the column */
 		transition: 0.25s ease;
 		transition-property: grid-template-rows, visibility;
@@ -454,7 +480,7 @@
 		overflow-x: visible;
 		overflow-y: clip;
 		gap: 0.3rem;
-		padding-left: 1.8em; /* lines up with the tool's name */
+		padding-left: calc(1.8em * var(--size) / var(--uses)); /* lines up with the tool's name */
 		white-space: nowrap;
 		color: rgb(255 255 255 / 0.65);
 	}
