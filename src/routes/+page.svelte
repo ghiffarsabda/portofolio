@@ -83,15 +83,15 @@
 		await move(agent, left + width, top + height, 350 * slow);
 	}
 
-	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. */
-	async function place(agent: Agent, el: Box, unit: number) {
+	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. `slow` stretches the timing. */
+	async function place(agent: Agent, el: Box, unit: number, slow = 1) {
 		const r = el.getBoundingClientRect();
 		const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
 		const x = clamp(cx + rand(-180, 180), innerWidth);
 		const y = clamp(cy + rand(90, 220) * (Math.random() < 0.5 ? -1 : 1), innerHeight);
-		await move(agent, x, y, rand(70, 120));
+		await move(agent, x, y, rand(70, 120) * slow);
 
-		const duration = rand(130, 200);
+		const duration = rand(130, 200) * slow;
 		el.style.opacity = '1';
 		el.animate(
 			{
@@ -170,9 +170,9 @@
 
 	/** One cursor selects everything and drags the corner in, making room underneath. */
 	async function shrink(agent: Agent, box: HTMLElement) {
-		await drawBox(agent, box, main, 2);
+		await drawBox(agent, box, main);
 		select = 'selected';
-		await sleep(300);
+		await sleep(150);
 
 		const { width, height } = main.getBoundingClientRect();
 		const scale = Number(getComputedStyle(main).getPropertyValue('--small'));
@@ -181,7 +181,7 @@
 		// The subtitle also moves down a little, so the box shrinks less in height
 		const drop = parseFloat(getComputedStyle(subtitle).translate.split(' ')[1]);
 		const [dx, dy] = [width * (1 - scale), height * (1 - scale) - drop * scale];
-		const timing = { duration: 800, easing: EASE };
+		const timing = { duration: 400, easing: EASE };
 		const from = { width: box.style.width, height: box.style.height };
 		const to = { width: `${parseFloat(from.width) - dx}px`, height: `${parseFloat(from.height) - dy}px` };
 		main.animate({ scale: [1, scale] }, timing);
@@ -189,39 +189,39 @@
 		Object.assign(box.style, to);
 		box.animate([from, to], timing);
 		await move(agent, agent.x - dx, agent.y - dy, timing.duration);
-		await sleep(150);
+		await sleep(75);
 
 		// Then grab the middle and drag it all up to the top of the page
 		const r = box.getBoundingClientRect();
-		await move(agent, r.left + r.width / 2, r.top + r.height / 2, 250);
+		await move(agent, r.left + r.width / 2, r.top + r.height / 2, 125);
 		const before = page.getBoundingClientRect().top;
 		raised = true;
 		await tick();
 		const lift = before - page.getBoundingClientRect().top;
-		const drag = { duration: 600, easing: EASE };
+		const drag = { duration: 300, easing: EASE };
 		page.animate({ translate: [`0 ${lift}px`, '0 0'] }, drag);
 		box.style.top = `${r.top - lift}px`;
 		box.animate({ top: [`${r.top}px`, box.style.top] }, drag);
 		await move(agent, agent.x, agent.y - lift, drag.duration);
-		await sleep(150);
+		await sleep(75);
 
-		box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' });
+		box.animate({ opacity: [1, 0] }, { duration: 60, fill: 'forwards' });
 	}
 
 	/** The same cursor marks out the stack area, then a small crew fills it in reading order. */
 	async function placeStack(agents: Agent[], box: HTMLElement) {
-		await drawBox(agents[0], box, stackList, 1.5);
+		await drawBox(agents[0], box, stackList, 0.75);
 		const items = [...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].reverse();
 		await Promise.all(
 			agents.map(async (agent, i) => {
-				await sleep(i * 60);
+				await sleep(i * 30);
 				let el: HTMLElement | undefined;
-				while ((el = items.pop())) await place(agent, el, 1);
+				while ((el = items.pop())) await place(agent, el, 1, 0.5);
 				const exit = offscreen();
-				await move(agent, exit.x, exit.y, 400);
+				await move(agent, exit.x, exit.y, 200);
 			})
 		);
-		await box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' }).finished;
+		await box.animate({ opacity: [1, 0] }, { duration: 60, fill: 'forwards' }).finished;
 	}
 
 	/** A lone cursor comes back to try two random cards, then runs away. Visitors scare it off early. */
