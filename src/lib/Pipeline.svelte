@@ -79,7 +79,7 @@
 
 {#snippet contents()}
 	<rect class="sheet" x="6" y="10" width="156" height="170" rx="3" />
-	<text class="strong" x="16" y="42">Table of Contents</text>
+	<text class="strong mid" x="84" y="42">Table of Contents</text>
 	{#each toc as [chapter, pages], i}
 		<text x="20" y={80 + i * 36}>{chapter}</text>
 		<text class="end" x="148" y={80 + i * 36}>{pages}</text>
