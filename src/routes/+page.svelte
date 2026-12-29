@@ -32,12 +32,16 @@
 	let subtitle: HTMLElement;
 	let tileLayer = $state<SVGSVGElement>();
 	let overlay = $state<HTMLElement>();
+	let haunting = $state(false);
+	let ghost = $state<HTMLElement>();
+	let scare: (() => void) | undefined;
 
 	const rand = (min: number, max: number) => min + Math.random() * (max - min);
 	const clamp = (v: number, max: number) => Math.min(Math.max(v, 8), max - 24);
 	/** Every step of the intro waits through this. Once skipped it never resolves, so the intro just stops. */
 	const live = <T,>(step: Promise<T>) => step.then((v) => (skipped ? new Promise<never>(() => {}) : v));
-	const sleep = (ms: number) => live(new Promise((r) => setTimeout(r, ms)));
+	const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+	const sleep = (ms: number) => live(wait(ms));
 	const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
 	/** A random point just outside the viewport. */
@@ -48,12 +52,14 @@
 			: { x: rand(0, w), y: Math.random() < 0.5 ? -40 : h + 40 };
 	}
 
-	function move(agent: Agent, x: number, y: number, duration: number) {
+	const move = (...args: Parameters<typeof glide>) => live(glide(...args));
+
+	function glide(agent: Agent, x: number, y: number, duration: number, easing = EASE) {
 		const from = translate(agent.x, agent.y);
 		const to = translate(x, y);
 		Object.assign(agent, { x, y });
 		(agent.el as HTMLElement).style.transform = to;
-		return live(agent.el.animate({ transform: [from, to] }, { duration, easing: EASE }).finished);
+		return agent.el.animate({ transform: [from, to] }, { duration, easing }).finished;
 	}
 
 	/** Drag out a bounding box around `target`. `slow` stretches the timing. */
@@ -218,6 +224,47 @@
 		await box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' }).finished;
 	}
 
+	/** A lone cursor comes back to try two random cards, then runs away. Visitors scare it off early. */
+	async function haunt() {
+		const scared = new Promise<never>((_, reject) => (scare = reject));
+		const step = <T,>(promise: Promise<T>) => Promise.race([promise, scared]);
+		let agent: Agent | undefined;
+		try {
+			await step(wait(600));
+			if (expanded || stackList.matches(':hover')) return;
+			haunting = true;
+			await tick();
+			agent = { el: ghost!.firstElementChild!, ...offscreen() };
+			const buttons = [...stackList.querySelectorAll('button')].sort(() => Math.random() - 0.5);
+			for (const button of buttons.slice(0, 2)) {
+				const area = stackList.getBoundingClientRect();
+				if (expanded) {
+					// Out of the area, so the first card closes
+					await step(glide(agent, agent.x, area.bottom + 40, 350));
+					expanded = undefined;
+					await step(wait(CARD_DURATION + 150));
+				}
+				const r = button.getBoundingClientRect();
+				await step(glide(agent, r.left + r.width / 2, r.top + r.height / 2, 700));
+				button.click();
+				await step(wait(CARD_DURATION));
+				// Have a look around
+				await step(glide(agent, area.left + area.width * rand(0.5, 0.8), area.top + area.height * rand(0.5, 0.8), 900));
+				await step(wait(700));
+			}
+		} catch {
+			// scared off
+		} finally {
+			scare = undefined;
+			if (agent) {
+				if (!stackList.matches(':hover')) expanded = undefined;
+				const exit = offscreen();
+				await glide(agent, exit.x, exit.y, 400, 'cubic-bezier(0.5, 0, 0.9, 0.5)');
+				haunting = false;
+			}
+		}
+	}
+
 	/** Opens a tool's card, which shoves everything else out of its way as it grows. */
 	function expand(tool: Tool, from: HTMLElement) {
 		if (expanded) return;
@@ -268,6 +315,7 @@
 
 	/** Any key jumps to the finished page; browser shortcuts still work as usual. */
 	function skip(e: KeyboardEvent) {
+		scare?.();
 		if (e.key === 'Escape') expanded = undefined;
 		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === ' ') e.preventDefault(); // don't scroll
@@ -276,6 +324,7 @@
 		phase = 'done';
 		small = raised = stacked = true;
 		select = 'off';
+		haunt();
 	}
 
 	onMount(async () => {
@@ -305,16 +354,26 @@
 		}
 		stacked = true;
 		select = 'off';
+		haunt();
 	});
 </script>
 
 <svelte:window
 	onkeydown={skip}
-	onpointerdown={(e) => !stackList.contains(e.target as Node) && (expanded = undefined)}
+	onpointerdown={(e) => {
+		scare?.();
+		if (!stackList.contains(e.target as Node)) expanded = undefined;
+	}}
 />
 
 {#snippet logo({ color, icon, more }: Tool)}
 	<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>
+{/snippet}
+
+{#snippet cursor()}
+	<svg class="cursor" style:transform="translate(-40px, -40px)" viewBox="0 0 20 22">
+		<path d="M2 2v15.5l4.3-3.8 2.9 6.3 3-1.4-2.8-6.1H15z" />
+	</svg>
 {/snippet}
 
 <div class="page" class:raised bind:this={page}>
@@ -342,6 +401,7 @@
 		bind:this={stackList}
 		role="group"
 		aria-label="Tech stack"
+		onpointerenter={(e) => e.pointerType === 'mouse' && scare?.()}
 		onpointerleave={(e) => e.pointerType === 'mouse' && (expanded = undefined)}
 	>
 		{#each stack as { type, tools }}
@@ -400,9 +460,7 @@
 		<div class="box"><i>Name area</i></div>
 		<div class="box below"><i>Subtitle area</i></div>
 		{#each { length: AGENTS }}
-			<svg class="cursor" viewBox="0 0 20 22">
-				<path d="M2 2v15.5l4.3-3.8 2.9 6.3 3-1.4-2.8-6.1H15z" />
-			</svg>
+			{@render cursor()}
 		{/each}
 	</div>
 {/if}
@@ -418,11 +476,13 @@
 		</div>
 		<div class="box"><i>Tech stack area</i></div>
 		{#each { length: 6 }}
-			<svg class="cursor" style:transform="translate(-40px, -40px)" viewBox="0 0 20 22">
-				<path d="M2 2v15.5l4.3-3.8 2.9 6.3 3-1.4-2.8-6.1H15z" />
-			</svg>
+			{@render cursor()}
 		{/each}
 	</div>
+{/if}
+
+{#if haunting}
+	<div class="overlay" bind:this={ghost} style:--accent={ACCENT} aria-hidden="true">{@render cursor()}</div>
 {/if}
 
 <style>
