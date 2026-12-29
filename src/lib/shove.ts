@@ -1,39 +1,34 @@
-// The tech stack card knocks everything around it out of the way as it grows.
-const FRAME = 1000 / 60;
-const FRAMES = 42;
-const GAP = 10; // how tightly things get squeezed together, px
-const FRICTION = 0.88;
+// The tech stack card pushes everything around it out of the way as it grows.
+export const CARD_DURATION = 440;
+/** Starts gently, moves fast, lands softly. */
+export const cardEase = (p: number) => 1 - (1 - p ** 1.4) ** 4;
 
-export const CARD_DURATION = 500;
-/** Fast, with a small overshoot. */
-export const cardEase = (p: number) => 1 + 1.8 * (p - 1) ** 3 + 0.8 * (p - 1) ** 2;
+const FRAMES = 22;
+const SAMPLES = Array.from({ length: FRAMES + 1 }, (_, f) => cardEase(f / FRAMES));
+const GAP = 10; // how tightly things get squeezed together, px
+const SOFTNESS = 14; // px over which contact builds up, so nothing jerks into motion
 
 type Side = 'left' | 'right' | 'top' | 'bottom';
 type Unit = { els: HTMLElement[]; near: number; size: number };
 
-/** Offsets per frame: nothing moves until it's hit, then it carries its speed into the next one. */
-function collide(units: Unit[], travel: number) {
-	const state = units.map(() => ({ offset: 0, speed: 0, path: [] as number[] }));
-	for (let f = 0; f < FRAMES; f++) {
-		let front = travel * cardEase(Math.min((f * FRAME) / CARD_DURATION, 1)) + GAP;
+/** max(0, x), but rounded off */
+const soft = (x: number) => (x > SOFTNESS * 20 ? x : SOFTNESS * Math.log1p(Math.exp(x / SOFTNESS)));
+
+/** Offsets per frame: each one yields as the card, or the one before it, presses up against it. */
+function press(units: Unit[], travel: number) {
+	const paths = units.map(() => [] as number[]);
+	for (const progress of SAMPLES) {
+		let front = travel * progress + GAP;
 		units.forEach(({ near, size }, i) => {
-			const s = state[i];
-			const hit = front - near - s.offset;
-			if (hit > 0) {
-				s.offset += hit;
-				s.speed = Math.max(s.speed, hit);
-			} else {
-				s.offset += s.speed;
-				s.speed *= FRICTION;
-			}
-			s.path.push(s.offset);
-			front = near + s.offset + size + GAP;
+			const offset = soft(front - near);
+			paths[i].push(offset);
+			front = near + offset + size + GAP;
 		});
 	}
-	return state.map((s) => s.path);
+	return paths.map((path) => path.map((offset) => offset - path[0]));
 }
 
-/** Shoves `els` away from a card growing from `a` to `b`; call the result to let them spring back. */
+/** Pushes `els` away from a card growing from `a` to `b`; call the result to let them slide back. */
 export function shove(els: HTMLElement[], a: DOMRect, b: DOMRect, still: boolean) {
 	const units: Record<Side, Unit[]> = { left: [], right: [], top: [], bottom: [] };
 	const columns = new Map<Element, Unit>();
@@ -58,7 +53,6 @@ export function shove(els: HTMLElement[], a: DOMRect, b: DOMRect, still: boolean
 		}
 	}
 	const travel = { left: a.left - b.left, right: b.right - a.right, top: a.top - b.top, bottom: b.bottom - a.bottom };
-	const middle = (a.top + a.bottom) / 2;
 
 	const animations = (Object.keys(units) as Side[]).flatMap((side) => {
 		const horizontal = side === 'left' || side === 'right';
@@ -67,40 +61,39 @@ export function shove(els: HTMLElement[], a: DOMRect, b: DOMRect, still: boolean
 		const rows = Map.groupBy(units[side], (u) => (horizontal ? u.els[0].getBoundingClientRect().top : 0));
 		return [...rows.values()].flatMap((row) => {
 			row.sort((p, q) => p.near - q.near);
-			const paths = collide(row, Math.max(travel[side], 50));
-			return row.flatMap(({ els }, i) =>
-				els.map((el) => {
-					const r = el.getBoundingClientRect();
-					// Hit off-centre, so it tips over a little
-					const lean = horizontal ? sign * Math.sign(middle - (r.top + r.bottom) / 2 || 1) : 0;
-					const frames = paths[i].map((offset, f) => {
-						const speed = offset - (paths[i][f - 1] ?? 0);
-						const fade = horizontal ? (f / FRAMES - 0.35) / 0.4 : (f / FRAMES - 0.08) / 0.2;
-						return {
-							translate: horizontal ? `${sign * offset}px 0` : `0 ${sign * offset}px`,
-							rotate: `${lean * Math.min(speed * 0.35, 7)}deg`,
-							opacity: 1 - Math.min(Math.max(fade, 0), 1)
-						};
-					});
-					const animation = el.animate(frames, { duration: still ? 0 : FRAMES * FRAME, fill: 'forwards' });
-					return { el, animation, order: i };
-				})
-			);
+			const paths = press(row, Math.max(travel[side], 50));
+			return row.flatMap(({ els }, i) => {
+				const frames = paths[i].map((offset, f) => {
+					const fade = horizontal ? (f / FRAMES - 0.2) / 0.5 : (f / FRAMES - 0.05) / 0.3;
+					return {
+						translate: horizontal ? `${sign * offset}px 0` : `0 ${sign * offset}px`,
+						opacity: 1 - Math.min(Math.max(fade, 0), 1)
+					};
+				});
+				return els.map((el) => ({
+					el,
+					animation: el.animate(frames, { duration: still ? 0 : CARD_DURATION, fill: 'forwards' })
+				}));
+			});
 		});
 	});
 
 	return () => {
-		for (const { el, animation, order } of animations) {
-			const { translate, rotate, opacity } = getComputedStyle(el);
+		// Read everything first, then write, so the browser lays out only once
+		const starts = animations.map(({ el }) => {
+			const { translate, opacity } = getComputedStyle(el);
+			return { translate, opacity };
+		});
+		animations.forEach(({ el, animation }, i) => {
 			animation.cancel();
-			if (still) continue;
-			el.animate(
-				[
-					{ translate, rotate, opacity },
-					{ translate: '0 0', rotate: '0deg', opacity: 1 }
-				],
-				{ duration: 420, delay: 40 + order * 35, fill: 'backwards', easing: 'cubic-bezier(0.3, 1.35, 0.6, 1)' }
-			);
-		}
+			if (still) return;
+			// In step with the shrinking card, just behind its edge
+			el.animate([starts[i], { translate: '0 0', opacity: 1 }], {
+				duration: CARD_DURATION,
+				delay: 25,
+				fill: 'backwards',
+				easing: `linear(${SAMPLES.map((v) => v.toFixed(4))})`
+			});
+		});
 	};
 }

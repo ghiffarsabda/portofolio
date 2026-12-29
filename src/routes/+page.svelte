@@ -236,7 +236,7 @@
 		const { from } = expanded;
 		const others = [...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].filter((el) => !el.contains(from));
 		const release = shove(others, from.getBoundingClientRect(), card.getBoundingClientRect(), prefersReducedMotion.current);
-		// They spring back as soon as it starts closing; the tool itself returns when the card lands on it
+		// They slide back as soon as it starts closing; the tool itself returns when the card lands on it
 		from.style.opacity = '0';
 		const fill = card.querySelector('.card')!;
 		fill.addEventListener('outrostart', release, { once: true });
@@ -540,6 +540,7 @@
 
 	button.tool {
 		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
 	}
 
 	.tool svg {
@@ -557,12 +558,10 @@
 		pointer-events: none;
 	}
 
-	/* As tall as the stack and as wide as the name above: logo on the left, what I use on the right */
+	/* Exactly covers the stack: logo on the left, what I use on the right */
 	.detail {
 		position: absolute;
-		inset: 0 auto 0 0;
-		box-sizing: border-box;
-		width: calc(min(48rem, 84vw) * var(--small));
+		inset: 0;
 		padding: 0 1.1rem;
 		display: grid;
 		grid-template: 'logo uses' auto 'name uses' auto / auto 1fr;
@@ -575,6 +574,7 @@
 	.card {
 		position: absolute;
 		inset: 0;
+		contain: strict; /* its edges move every frame; nothing else needs a new layout */
 		background: #2a2a2a;
 		border-radius: 1.75rem;
 		corner-shape: squircle;
