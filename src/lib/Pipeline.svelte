@@ -46,8 +46,8 @@
 			GOES.map((offset, i) => ({ ...frame(xs[Math.ceil(i / 2)]), offset, easing: EASE }))
 		);
 
-	const shake = (from: number, size: number) =>
-		loop(BELT, [
+	const shake = (from: number, size: number, duration = BELT) =>
+		loop(duration, [
 			{ transform: 'none' },
 			...[0, -1, 1, -1, 1, -0.7, 0.7, 0].map((x, i) => ({ transform: `translateX(${x * size}px)`, offset: from + i * 0.012 })),
 			{ transform: 'none' }
@@ -214,48 +214,71 @@
 	</li>
 	<li class="tile">
 		<strong>Tantivy</strong>Splits it in chunks and makes them searchable.
-		<svg class="scene" viewBox="0 0 300 160" aria-hidden="true" {@attach inView}>
-			{#each { length: 4 }, i}
-				{@const x = 18 + i * 72}
-				<!-- From one pile in the middle -->
-				<g
-					{@attach loop(7000, [
-						{ transform: `translate(${123 + i * 3 - x}px, ${10 - i * 6}px)`, opacity: 0 },
-						{ transform: `translate(${123 + i * 3 - x}px, ${10 - i * 6}px)`, opacity: 1, offset: 0.05 },
-						{ transform: `translate(${123 + i * 3 - x}px, ${10 - i * 6}px)`, offset: 0.16, easing: EASE },
-						{ transform: 'none', offset: 0.32 },
-						{ transform: 'none', opacity: 1, offset: 0.94 },
-						{ transform: 'none', opacity: 0, offset: 0.98 },
-						{ transform: 'none', opacity: 0 }
-					])}
-				>
-					<g class:match={i === 2}>
-						{#each { length: 3 }, j}{@render paper(x + j * 3, 28 - j * 3)}{/each}
-					</g>
-					{#if i === 2}
-						<!-- The same pile unlit, on top until the search finds it -->
-						<g
-							opacity="0"
-							{@attach loop(7000, [{ opacity: 1 }, { opacity: 1, offset: 0.62 }, { opacity: 0, offset: 0.66 }, { opacity: 0 }])}
-						>
-							{#each { length: 3 }, j}{@render paper(x + j * 3, 28 - j * 3)}{/each}
+		<svg class="scene tantivy" viewBox="0 0 300 190" aria-hidden="true" {@attach inView}>
+			<!-- Up, to make room for the search -->
+			<g
+				{@attach loop(6000, [
+					{ transform: 'translateY(14px)' },
+					{ transform: 'translateY(14px)', offset: 0.5, easing: EASE },
+					{ transform: 'none', offset: 0.56 },
+					{ transform: 'none' }
+				])}
+			>
+				<text class="mid strong" x="150" y="46" opacity="0" {@attach show(6000, 0, 0.14)}>100K tokens</text>
+				{#each [82, 218] as x}
+					<text class="mid strong" {x} y="50" opacity="0" {@attach show(6000, 0.22, 0.34)}>50K</text>
+				{/each}
+				{#each { length: 4 }, i}
+					{@const x = 48 + i * 68}
+					{@const whole = `translate(${150 - x + (i - 1.5) * 4}px, ${(1.5 - i) * 4}px)`}
+					{@const half = `translate(${(i % 2 ? -34 : 34) + ((i % 2) - 0.5) * 4}px, ${(0.5 - (i % 2)) * 4}px)`}
+					<text class="mid strong" {x} y="50" {@attach show(6000, 0.42)}>25K</text>
+					<!-- One pile, halved twice -->
+					<g
+						{@attach loop(6000, [
+							{ transform: whole, opacity: 0 },
+							{ transform: whole, opacity: 1, offset: 0.04 },
+							{ transform: whole, offset: 0.16, easing: EASE },
+							{ transform: half, offset: 0.24 },
+							{ transform: half, offset: 0.36, easing: EASE },
+							{ transform: 'none', offset: 0.44 },
+							{ transform: 'none', opacity: 1, offset: 0.94 },
+							{ transform: 'none', opacity: 0, offset: 0.98 },
+							{ transform: 'none', opacity: 0 }
+						])}
+					>
+						<g {@attach i === 2 && shake(0.7, 4, 6000)}>
+							<g class:match={i === 2}>
+								{#each { length: 3 }, j}{@render paper(x - 24 + j * 3, 68 - j * 3)}{/each}
+							</g>
+							{#if i === 2}
+								<!-- The same pile unlit, on top until the search finds it -->
+								<g opacity="0" {@attach loop(6000, [{ opacity: 1 }, { opacity: 1, offset: 0.67 }, { opacity: 0, offset: 0.7 }, { opacity: 0 }])}>
+									{#each { length: 3 }, j}{@render paper(x - 24 + j * 3, 68 - j * 3)}{/each}
+								</g>
+							{/if}
 						</g>
-					{/if}
-				</g>
-			{/each}
-			<g {@attach show(7000, 0.4)}>
-				<rect class="box" x="78" y="112" width="144" height="30" rx="15" />
+					</g>
+				{/each}
+			</g>
+			<g {@attach show(6000, 0.53)}>
+				<rect class="box" x="78" y="146" width="144" height="30" rx="15" />
 				<text
 					class="mid"
 					x="150"
-					y="131"
-					{@attach loop(7000, [
+					y="165"
+					{@attach loop(6000, [
 						{ clipPath: 'inset(0 100% 0 0)' },
-						{ clipPath: 'inset(0 100% 0 0)', offset: 0.43, easing: 'steps(14)' },
-						{ clipPath: 'inset(0 0 0 0)', offset: 0.56 },
+						{ clipPath: 'inset(0 100% 0 0)', offset: 0.56, easing: 'steps(14)' },
+						{ clipPath: 'inset(0 0 0 0)', offset: 0.65 },
 						{ clipPath: 'inset(0 0 0 0)' }
 					])}>board members?</text
 				>
+			</g>
+			<g {@attach show(6000, 0.71)}>
+				<text class="end strong" x="150" y="13">somewhere here</text>
+				<text class="end" x="150" y="28">top-k = 1</text>
+				<path class="pointer" d="M156 9C176 7 184 16 184 35M178.5 29.5L184 35.5L189.5 29.5" />
 			</g>
 		</svg>
 	</li>
@@ -498,6 +521,14 @@
 	.beam {
 		stroke: var(--accent);
 		stroke-width: 2;
+	}
+
+	.pointer {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 
 	.match .sheet,
