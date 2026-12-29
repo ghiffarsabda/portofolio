@@ -5,6 +5,7 @@
 	import name from '#lib/assets/name.svg?raw';
 	import { barChart, coinStacks, flowerPop } from '#lib/pixel-effects.ts';
 	import { CARD_DURATION, cardEase, shove } from '#lib/shove.ts';
+	import { projects } from '#lib/projects.ts';
 	import { stack, type Tool } from '#lib/stack.ts';
 	import { swarmCanvas } from '#lib/swarm-canvas.ts';
 
@@ -365,6 +366,7 @@
 
 <svelte:window
 	onkeydown={skip}
+	onwheel={() => scare?.()}
 	onpointerdown={(e) => {
 		scare?.();
 		if (!stackList.contains(e.target as Node)) expanded = undefined;
@@ -381,8 +383,8 @@
 	</svg>
 {/snippet}
 
-<div class="page" class:raised bind:this={page}>
-	<main bind:this={main} class:done={phase === 'done'} class:small style:--accent={ACCENT}>
+<div class="page" class:raised bind:this={page} style:--accent={ACCENT}>
+	<main bind:this={main} class:done={phase === 'done'} class:small>
 		<h1 bind:this={heading}>
 			<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
 		</h1>
@@ -393,65 +395,84 @@
 			<span><b>cheap</b>.{#if !skipped}<canvas class="coins" aria-hidden="true"></canvas>{/if}</span>
 		</p>
 	</main>
-	<!-- With a mouse, a tool expands on hover and collapses once the mouse leaves the whole area -->
-	<div
-		class="stack"
-		class:stacked
-		class:expanded
-		bind:this={stackList}
-		role="group"
-		aria-label="Tech stack"
-		onpointerenter={(e) => e.pointerType === 'mouse' && scare?.()}
-		onpointerleave={(e) => e.pointerType === 'mouse' && (expanded = undefined)}
-	>
-		{#each stack as { type, tools }}
-			<section>
-				<h2>{type}</h2>
-				<ul class:three={tools.length > 2}>
-					{#each tools as tool}
-						<li>
-							{#if tool.uses}
-								<button
-									class="tool"
-									aria-expanded={expanded?.tool === tool}
-									onpointerenter={(e) => e.pointerType === 'mouse' && expand(tool, e.currentTarget)}
-									onpointermove={(e) => e.pointerType === 'mouse' && expand(tool, e.currentTarget)}
-									onpointerleave={() => (next = undefined)}
-									onclick={(e) => (expanded ? (expanded = undefined) : expand(tool, e.currentTarget))}
-								>
-									{@render logo(tool)}<span>{tool.name}</span><span class="sign" aria-hidden="true">+</span>
-								</button>
-							{:else}
-								<div class="tool">{@render logo(tool)}<span>{tool.name}</span></div>
-							{/if}
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/each}
-		{#if expanded}
-			{@const { tool, from } = expanded}
-			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape and the tool's button close it too) -->
-			<div class="detail" {@attach shoveOthers} onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (expanded = undefined)}>
-				<div
-					class="card"
-					transition:growCard={from}
-					onoutroend={() =>
-						setTimeout(() => {
-							next?.();
-							next = undefined;
-						})}
-				></div>
-				<div class="big-logo" transition:grow={from.children[0]}>{@render logo(tool)}</div>
-				<strong transition:grow={from.children[1]}>{tool.name}</strong>
-				<ul in:fade={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade={{ duration: growth().duration * 0.1 }}>
-					{#each tool.uses ?? [] as use}<li>{use}</li>{/each}
-				</ul>
-				{#if tool.about}
-					<div class="about" in:fade|global={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade|global={{ duration: growth().duration * 0.1 }}>{tool.about}</div>
-				{/if}
-			</div>
-		{/if}
+	<div class="below">
+		<!-- With a mouse, a tool expands on hover and collapses once the mouse leaves the whole area -->
+		<div
+			class="stack"
+			class:stacked
+			class:expanded
+			bind:this={stackList}
+			role="group"
+			aria-label="Tech stack"
+			onpointerenter={(e) => e.pointerType === 'mouse' && scare?.()}
+			onpointerleave={(e) => e.pointerType === 'mouse' && (expanded = undefined)}
+		>
+			{#each stack as { type, tools }}
+				<section>
+					<h2>{type}</h2>
+					<ul class:three={tools.length > 2}>
+						{#each tools as tool}
+							<li>
+								{#if tool.uses}
+									<button
+										class="tool"
+										aria-expanded={expanded?.tool === tool}
+										onpointerenter={(e) => e.pointerType === 'mouse' && expand(tool, e.currentTarget)}
+										onpointermove={(e) => e.pointerType === 'mouse' && expand(tool, e.currentTarget)}
+										onpointerleave={() => (next = undefined)}
+										onclick={(e) => (expanded ? (expanded = undefined) : expand(tool, e.currentTarget))}
+									>
+										{@render logo(tool)}<span>{tool.name}</span><span class="sign" aria-hidden="true">+</span>
+									</button>
+								{:else}
+									<div class="tool">{@render logo(tool)}<span>{tool.name}</span></div>
+								{/if}
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+			{#if expanded}
+				{@const { tool, from } = expanded}
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape and the tool's button close it too) -->
+				<div class="detail" {@attach shoveOthers} onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (expanded = undefined)}>
+					<div
+						class="card"
+						transition:growCard={from}
+						onoutroend={() =>
+							setTimeout(() => {
+								next?.();
+								next = undefined;
+							})}
+					></div>
+					<div class="big-logo" transition:grow={from.children[0]}>{@render logo(tool)}</div>
+					<strong transition:grow={from.children[1]}>{tool.name}</strong>
+					<ul in:fade={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade={{ duration: growth().duration * 0.1 }}>
+						{#each tool.uses ?? [] as use}<li>{use}</li>{/each}
+					</ul>
+					{#if tool.about}
+						<div class="about" in:fade|global={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade|global={{ duration: growth().duration * 0.1 }}>{tool.about}</div>
+					{/if}
+				</div>
+			{/if}
+		</div>
+
+		<div class="projects" role="group" aria-label="Projects">
+			{#each projects as { type, items }}
+				<section>
+					<h2>{type}</h2>
+					<ul>
+						{#each items as { name, about, url, live }}
+							<li>
+								{#if url}<a href={url} target="_blank" rel="noopener">{name}</a>{:else}<b>{name}</b>{/if}
+								{#if live !== undefined}<small class:live>{live ? 'Active' : 'Inactive'}</small>{/if}
+								<div>{about}</div>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+		</div>
 	</div>
 </div>
 
@@ -522,9 +543,17 @@
 	}
 
 	/* Sits right under the shrunken design; main keeps its full-size layout box */
-	.stack {
+	.below {
 		position: absolute;
 		top: calc((100% - var(--h1-gap)) * var(--small) + 2 * var(--gap));
+		width: 100%;
+		padding-bottom: 4rem;
+	}
+
+	.stack {
+		position: relative;
+		z-index: 1; /* opened cards push tools over the projects */
+		width: fit-content;
 		display: grid;
 		grid-template-columns: repeat(2, auto);
 		gap: 1.5rem clamp(0.6rem, 3.5vw, 2.5rem);
@@ -741,6 +770,55 @@
 		margin: 0 0 var(--h1-gap);
 	}
 
+	.projects {
+		margin-top: 3.5rem;
+		display: grid;
+		gap: 2.25rem 3rem;
+		font: 400 0.85rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace;
+	}
+
+	@media (min-width: 40rem) {
+		.projects {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.projects h2 {
+		margin: 0 0 0.9rem;
+		font-size: 1em;
+	}
+
+	.projects ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: 0.9rem;
+	}
+
+	.projects a {
+		color: inherit;
+		font-weight: 700;
+		text-underline-offset: 0.25em;
+	}
+
+	.projects a:hover {
+		text-decoration-color: var(--accent);
+	}
+
+	.projects :is(small, div) {
+		color: #a3a3a3;
+	}
+
+	.projects small {
+		margin-left: 0.5em;
+		font-size: 0.8em;
+	}
+
+	.projects .live {
+		color: var(--accent);
+	}
+
 	.name,
 	.name :global(svg) {
 		display: block;
@@ -768,6 +846,16 @@
 
 		.stack:not(.stacked) {
 			pointer-events: none;
+		}
+
+		.stack:not(.stacked) + .projects {
+			visibility: hidden;
+		}
+
+		/* The intro is drawn over fixed positions */
+		:global(html:has(.stack:not(.stacked))) {
+			overflow: hidden;
+			scrollbar-gutter: stable;
 		}
 
 		/* Centred until the cursor drags it up */
