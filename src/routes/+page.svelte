@@ -1182,7 +1182,8 @@
 		:global(body) {
 			--w: min(48rem, 84vw);
 			--between: 4rem;
-			--story: clamp(22rem, 100vw - 5rem - var(--w) - var(--between), 38rem);
+			--pad: clamp(2.5rem, 26vw - 17.5rem, 11rem); /* the least on either side, more on bigger screens */
+			--story: clamp(22rem, 100vw - 2 * var(--pad) - var(--w) - var(--between), 38rem);
 			--edge: max(2.5rem, (100vw - var(--w) - var(--between) - var(--story)) / 2);
 		}
 
