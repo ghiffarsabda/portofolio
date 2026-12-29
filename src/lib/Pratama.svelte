@@ -145,8 +145,8 @@
 	}
 
 	.total {
-		margin-top: 0.75rem;
-		padding-top: 0.75rem;
+		margin-top: 1.1rem;
+		padding-top: 1.1rem;
 		border-top: 1px solid #444;
 		font-size: 2.6em;
 		line-height: 1.2;
@@ -157,7 +157,7 @@
 		grid-template-columns: 8em 1fr auto;
 		gap: 0.75rem;
 		align-items: center;
-		margin-top: 0.5rem;
+		margin-top: 0.75rem;
 		font-size: 0.95em;
 	}
 
@@ -170,15 +170,15 @@
 	.legend {
 		display: flex;
 		gap: 1.25rem;
-		margin-top: 1rem;
+		margin-top: 1.4rem;
 		font-size: 0.88em;
 	}
 
 	.years {
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);
-		gap: 0.35rem;
-		margin: 0.75rem 0;
+		gap: 0.5rem;
+		margin: 1rem 0 1.2rem;
 		text-align: center;
 	}
 
@@ -200,18 +200,18 @@
 	}
 
 	li + li {
-		margin-top: 0.3rem;
+		margin-top: 0.6rem;
 	}
 
 	.bill {
 		display: flex;
 		justify-content: space-between;
 		gap: 1.5rem;
-		margin-top: 0.6rem;
+		margin-top: 0.9rem;
 	}
 
 	.bill:last-child {
-		padding-top: 0.6rem;
+		padding-top: 0.9rem;
 		border-top: 1px dashed #555;
 	}
 
@@ -223,13 +223,13 @@
 
 	ol li + li {
 		position: relative;
-		margin-top: 1.6rem;
+		margin-top: 2.1rem;
 	}
 
 	ol li + li::before {
 		content: '↓';
 		position: absolute;
-		inset: -1.55rem 0 auto;
+		inset: -1.88rem 0 auto;
 		text-align: center;
 		color: var(--accent);
 	}
@@ -238,7 +238,7 @@
 		display: grid;
 		grid-template-columns: repeat(25, 1fr);
 		gap: 3px;
-		margin: 0.75rem 0;
+		margin: 1.1rem 0;
 	}
 
 	.pages i {

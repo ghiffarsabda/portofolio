@@ -1036,7 +1036,7 @@
 	}
 
 	.story h3 {
-		margin: 0 0 0.6rem;
+		margin: 0 0 1rem;
 		color: #fff;
 		font-size: 1.15em;
 		line-height: 1.3;
@@ -1057,16 +1057,20 @@
 	.stats {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 0.6rem;
-		margin-top: 1.5rem;
+		gap: 1rem;
+		margin-top: 2.5rem;
 	}
 
 	.story :global(.tile) {
 		display: block;
-		padding: 0.9rem 1.1rem;
+		padding: 1.2rem 1.25rem;
 		background: #2a2a2a;
 		border-radius: 1.25rem;
 		corner-shape: squircle;
+	}
+
+	.story :global(.tile > strong) {
+		margin-bottom: 0.4rem;
 	}
 
 	.story .sign {
@@ -1093,13 +1097,13 @@
 	.story :global(.chapter) {
 		position: relative;
 		display: grid;
-		gap: 0.6rem;
-		margin-top: 1.75rem;
+		gap: 1rem;
+		margin-top: 3.5rem;
 		padding-left: 1.4rem;
 	}
 
 	.story :global(.chapter .line) {
-		margin-top: -0.6rem;
+		margin-top: -1rem;
 		font-size: 0.88em;
 	}
 
@@ -1119,7 +1123,7 @@
 		position: absolute;
 		left: calc(0.25rem - 0.5px);
 		top: 1.3em;
-		bottom: -1.95rem;
+		bottom: -3.7rem;
 		width: 1px;
 		background: #555;
 	}
