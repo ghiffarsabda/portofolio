@@ -160,12 +160,16 @@
 
 		const { width, height } = main.getBoundingClientRect();
 		const scale = Number(getComputedStyle(main).getPropertyValue('--small'));
-		const [dx, dy] = [width * (1 - scale), height * (1 - scale)];
+		small = true;
+		await tick();
+		// The subtitle also moves down a little, so the box shrinks less in height
+		const drop = parseFloat(getComputedStyle(subtitle).translate.split(' ')[1]);
+		const [dx, dy] = [width * (1 - scale), height * (1 - scale) - drop * scale];
 		const timing = { duration: 800, easing: EASE };
 		const from = { width: box.style.width, height: box.style.height };
 		const to = { width: `${parseFloat(from.width) - dx}px`, height: `${parseFloat(from.height) - dy}px` };
-		small = true;
 		main.animate({ scale: [1, scale] }, timing);
+		subtitle.animate({ translate: ['0 0', `0 ${drop}px`] }, timing);
 		Object.assign(box.style, to);
 		box.animate([from, to], timing);
 		await move(agent, agent.x - dx, agent.y - dy, timing.duration);
@@ -288,6 +292,8 @@
 		width: min(48rem, 84vw);
 		color: #fff;
 		--small: 0.6;
+		--gap: 2.75rem; /* name to subtitle and subtitle to stack, once shrunk */
+		--h1-gap: 1.4rem; /* full size: leaves room for both bounding boxes */
 	}
 
 	main {
@@ -296,6 +302,11 @@
 
 	main.small {
 		scale: var(--small);
+	}
+
+	/* Moved, not re-laid out, so the centred page doesn't jump */
+	main.small p {
+		translate: 0 calc(var(--gap) / var(--small) - var(--h1-gap));
 	}
 
 	/* The subtitle is already small on phones */
@@ -308,7 +319,7 @@
 	/* Sits right under the shrunken design; main keeps its full-size layout box */
 	ul {
 		position: absolute;
-		top: calc(100% * var(--small) + 2.75rem);
+		top: calc((100% - var(--h1-gap)) * var(--small) + 2 * var(--gap));
 		width: 100%;
 		margin: 0;
 		padding: 0;
@@ -334,7 +345,7 @@
 
 	h1 {
 		position: relative;
-		margin: 0 0 1.4rem; /* leaves room for both bounding boxes */
+		margin: 0 0 var(--h1-gap);
 	}
 
 	.name,
