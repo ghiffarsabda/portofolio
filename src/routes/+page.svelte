@@ -770,6 +770,19 @@
 		margin: 0 0 var(--h1-gap);
 	}
 
+	/* On touch, tools pushed over the projects can't be tapped, nor on their way back: the tap that
+	   closes a card is for what's under them */
+	@media (hover: none) {
+		.stack .tool {
+			transition: pointer-events 0s 0.25s allow-discrete;
+		}
+
+		.stack.expanded .tool {
+			pointer-events: none;
+			transition: none;
+		}
+	}
+
 	.projects {
 		margin-top: 3.5rem;
 		display: grid;
