@@ -1,13 +1,46 @@
-export type Project = { name: string; about: string; url?: string; live?: boolean };
+export type Job = { title: string; period: string; done: string[] };
+/** `jobs`, newest first, are for company work: `about` is then my (latest) title there. */
+export type Project = { name: string; about: string; url?: string; live?: boolean; period?: string; jobs?: Job[] };
 
 /** `live` is only set for ventures: still running with users, or not anymore. */
 export const projects: { type: string; items: Project[] }[] = [
 	{
 		type: 'Company work',
 		items: [
-			{ name: 'Patali Coffee', about: 'ERP for purchasing and stock, synced with their point of sale.' },
-			{ name: 'Pratama Indomitra', about: 'Scrapers and a RAG pipeline over thousands of corporate reports.' },
-			{ name: 'Docilworks', about: '10+ internal apps and an inventory forecast with under 5% monthly error.' }
+			{
+				name: 'Patali Coffee',
+				period: 'Apr 2026–now',
+				about: 'Software Engineer',
+				jobs: [
+					{
+						title: 'Software Engineer',
+						period: 'Apr 2026–now',
+						done: ['Built their ERP, synced in real time with their point of sale', 'Reworked purchasing and stock with clear segregation of duties']
+					}
+				]
+			},
+			{
+				name: 'Pratama Indomitra',
+				period: 'Jul–Sep 2026',
+				about: 'Researcher',
+				jobs: [
+					{
+						title: 'Researcher',
+						period: 'Jul–Sep 2026',
+						done: ['Studied tax compliance, ESG and women on boards across 900+ listed companies', 'Built the scrapers and RAG pipeline that read thousands of their reports']
+					}
+				]
+			},
+			{
+				name: 'Docilworks',
+				period: 'Jul 2022–Jul 2025',
+				about: 'Head of IT',
+				jobs: [
+					{ title: 'Head of IT', period: 'Aug 2024–Jul 2025', done: ['Led 25+ people', 'Shipped 10+ internal apps, from inventory to HR', 'Kept stock forecasts under 5% error every month'] },
+					{ title: 'General Manager', period: 'Aug 2023–Aug 2024', done: ['Led 15+ people across 8 departments', 'Doubled monthly revenue in 8 months'] },
+					{ title: 'General Operations', period: 'Jul 2022–Aug 2023', done: ['Rotated across departments to find and fix what slowed them down'] }
+				]
+			}
 		]
 	},
 	{

@@ -27,6 +27,7 @@
 	let stacked = $state(false);
 	let skipped = $state(false);
 	let next: (() => void) | undefined;
+	let company = $state<string>(); // whose timeline is showing
 	let expanded = $state.raw<{ tool: Tool; from: Element }>(); // the tool filling the stack area
 	let stackList: HTMLElement;
 	let main: HTMLElement;
@@ -322,7 +323,7 @@
 	/** Any key jumps to the finished page; browser shortcuts still work as usual. */
 	function skip(e: KeyboardEvent) {
 		scare?.();
-		if (e.key === 'Escape') expanded = undefined;
+		if (e.key === 'Escape') expanded = company = undefined;
 		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === ' ') e.preventDefault(); // don't scroll
 		skipped = true;
@@ -371,6 +372,7 @@
 	onpointerdown={(e) => {
 		scare?.();
 		if (!stackList.contains(e.target as Node)) expanded = undefined;
+		if (!(e.target as Element).closest('.company')) company = undefined;
 	}}
 />
 
@@ -463,12 +465,43 @@
 				<section>
 					<h2>{type}</h2>
 					<ul>
-						{#each items as { name, about, url, live }}
-							<li>
-								{#if url}<a href={url} target="_blank" rel="noopener">{name}</a>{:else}<b>{name}</b>{/if}
-								{#if live !== undefined}<small class:live>{live ? 'Active' : 'Inactive'}</small>{/if}
-								<div>{about}</div>
-							</li>
+						{#each items as { name, about, url, live, period, jobs }}
+							{#if jobs}
+								<li
+									class="company"
+									onpointerenter={(e) => {
+										if (e.pointerType !== 'mouse') return;
+										scare?.();
+										company = name;
+									}}
+									onpointerleave={(e) => e.pointerType === 'mouse' && (company = undefined)}
+								>
+									<button
+										aria-expanded={company === name}
+										onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (company = company === name ? undefined : name)}
+									>
+										<b>{name}</b> — {period}<span class="sign" aria-hidden="true">{company === name ? '–' : '+'}</span>
+										<span class="role">{about}</span>
+									</button>
+									<div class="timeline" class:open={company === name}>
+										<ol>
+											{#each jobs as job}
+												<li>
+													<b>{job.title}</b>
+													<small>{job.period}</small>
+													{#each job.done as done}<div>{done}</div>{/each}
+												</li>
+											{/each}
+										</ol>
+									</div>
+								</li>
+							{:else}
+								<li>
+									{#if url}<a href={url} target="_blank" rel="noopener">{name}</a>{:else}<b>{name}</b>{/if}
+									{#if live !== undefined}<small class:live>{live ? 'Active' : 'Inactive'}</small>{/if}
+									<div>{about}</div>
+								</li>
+							{/if}
 						{/each}
 					</ul>
 				</section>
@@ -835,6 +868,113 @@
 	.projects small {
 		margin-left: 0.5em;
 		font-size: 0.8em;
+	}
+
+	/* Half the gap on each side, so the mouse never falls between two companies */
+	.company {
+		position: relative;
+		margin-block: -0.45rem;
+		padding-block: 0.45rem;
+	}
+
+	.company button {
+		width: 100%;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: #a3a3a3;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.company b {
+		color: #fff;
+	}
+
+	/* Hangs into the margin rather than wrap on narrow screens */
+	.company .sign {
+		position: absolute;
+		margin-left: 0.4em;
+	}
+
+	.role {
+		display: block;
+	}
+
+	.timeline {
+		display: grid;
+		grid-template-rows: 0fr;
+		visibility: hidden;
+		transition: 0.3s cubic-bezier(0.3, 0, 0.1, 1);
+		transition-property: grid-template-rows, visibility;
+	}
+
+	.timeline.open {
+		grid-template-rows: 1fr;
+		visibility: visible;
+	}
+
+	.company ol {
+		min-height: 0;
+		overflow: hidden;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: 1.1rem;
+	}
+
+	.company ol li:first-child {
+		margin-top: 0.9rem;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.timeline {
+			transition: none;
+		}
+	}
+
+	/* The dots and the line between them */
+	.company ol li {
+		position: relative;
+		padding-left: 1.4rem;
+	}
+
+	.company ol li::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.45em;
+		width: 0.5rem;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+
+	.company ol li:not(:last-child)::after {
+		content: '';
+		position: absolute;
+		left: calc(0.25rem - 0.5px);
+		top: 1.3em;
+		bottom: -1.3rem;
+		width: 1px;
+		background: #555;
+	}
+
+	.company ol small {
+		display: block;
+		margin: 0 0 0.3rem;
+	}
+
+	.company ol div {
+		padding-left: 1.1em;
+		text-indent: -1.1em;
+	}
+
+	.company ol div::before {
+		content: '- ';
 	}
 
 	.projects details {
