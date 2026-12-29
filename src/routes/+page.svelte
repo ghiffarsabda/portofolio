@@ -379,13 +379,13 @@
 		top: calc((100% - var(--h1-gap)) * var(--small) + 2 * var(--gap));
 		display: grid;
 		grid-template-columns: repeat(2, auto);
-		gap: 1.5rem clamp(1rem, 4.4vw, 2.5rem);
+		gap: 1.5rem clamp(0.6rem, 3.5vw, 2.5rem);
 		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
 		/* text size of the groups with two tools and with three */
 		--two: 1;
-		--three: 1;
-		--uses: 1;
-		--row-gap: 0.7rem;
+		--three: 0.9;
+		--uses: 0.9;
+		--row-gap: 0.4rem;
 	}
 
 	@media (min-width: 22.5rem) {
@@ -397,11 +397,11 @@
 	@media (min-width: 56rem) {
 		.stack {
 			grid-template-columns: repeat(5, auto);
-			column-gap: 2rem;
-			--two: 1.15;
-			--three: 0.9;
+			column-gap: 1.7rem;
+			--two: 1.2;
+			--three: 0.88;
 			--uses: 0.85;
-			--row-gap: 0.6rem;
+			--row-gap: 0.5rem;
 		}
 	}
 
@@ -412,22 +412,19 @@
 		display: grid;
 		align-content: start;
 		justify-items: start;
-		gap: 0.7rem;
+		gap: var(--row-gap);
 	}
 
-	/* Two tools fill the same height as three: 3 rows + 2 gaps - 2 rows (a row is 1.3em).
-	   That space is shared with the heading's 0.7rem gap, so the first row sits halfway. */
+	/* Every gap is the same, heading included, and two tools are exactly as tall as three:
+	   2 logos + 1 gap = 3 rows (1.3em each) + 2 gaps. The em is the tool's own text size. */
 	.stack section > ul {
 		--size: var(--two);
-		--space: calc(3.9em * var(--three) + 2 * var(--row-gap) - 2.6em * var(--two));
-		padding-top: calc((var(--space) - 0.7rem) / 2);
-		gap: calc((var(--space) + 0.7rem) / 2);
+		--logo: calc((3.9em * var(--three) / var(--two) + var(--row-gap)) / 2);
 	}
 
 	.stack section > ul.three {
 		--size: var(--three);
-		padding-top: 0;
-		gap: var(--row-gap);
+		--logo: 1.3em;
 	}
 
 	section > ul > li {
@@ -456,8 +453,8 @@
 	}
 
 	.tool svg {
-		width: 1.25em;
-		height: 1.25em;
+		width: var(--logo);
+		height: var(--logo);
 	}
 
 	.sign {
@@ -473,7 +470,7 @@
 		display: grid;
 		grid-template-rows: 0fr;
 		visibility: hidden;
-		font-size: calc(1em * var(--uses) / var(--size)); /* same size in every group */
+		padding-left: calc(var(--logo) + 0.55em); /* lines up with the tool's name */
 		contain: inline-size; /* long names don't widen the column */
 		transition: 0.25s ease;
 		transition-property: grid-template-rows, visibility;
@@ -484,7 +481,7 @@
 		overflow-x: visible;
 		overflow-y: clip;
 		gap: 0.3rem;
-		padding-left: calc(1.8em * var(--size) / var(--uses)); /* lines up with the tool's name */
+		font-size: calc(1em * var(--uses) / var(--size)); /* same size in every group */
 		white-space: nowrap;
 		color: rgb(255 255 255 / 0.65);
 	}
