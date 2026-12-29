@@ -88,7 +88,7 @@
 <ol>
 	<li class="tile">
 		<strong>Scanned PDF</strong>Basically a stack of blurry pictures. A normal extractor gets nothing out of it.
-		<svg class="scene belt" viewBox="-60 0 420 138" aria-hidden="true" {@attach inView}>
+		<svg class="scene belt" viewBox="-60 -8 420 154" aria-hidden="true" {@attach inView}>
 			<rect class="box" x="-24" y="86" width="348" height="16" rx="8" />
 			{#each { length: 12 }, i}<circle class="roller" cx={-16 + (i * 332) / 11} cy="94" r="4.5" />{/each}
 			<path
@@ -116,9 +116,9 @@
 				</g>
 			</g>
 			<g {@attach shake(0.45, 1.5)}>
-				<rect class="machine" x="100" y="10" width="100" height="97" />
-				<text class="mid strong" x="150" y="84">extractor</text>
-				<g transform="translate(132 24) scale({36 / 24})">
+				<path class="machine" d="M102 11l-8.3-7.6q-3.7-3.4 1.3-3.4h110q5 0 1.3 3.4l-8.3 7.6v96l8.3 7.6q3.7 3.4-1.3 3.4h-110q-5 0-1.3-3.4l8.3-7.6z" />
+				<text class="mid strong" x="150" y="86">extractor</text>
+				<g transform="translate(132 28) scale({36 / 24})">
 					<!-- Switches on while there's a file inside -->
 					<g
 						class="off"
@@ -136,8 +136,8 @@
 					</g>
 				</g>
 			</g>
-			<text class="name mid" x="45" y="128" {@attach show(BELT, 0.06, 0.38)}>ABCD_AnnualReport.pdf</text>
-			<text class="mid strong" x="255" y="128" {@attach show(BELT, 0.7, 0.9)}>no text</text>
+			<text class="mid" x="45" y="136" {@attach show(BELT, 0.06, 0.38)}>report.pdf</text>
+			<text class="mid strong" x="255" y="136" {@attach show(BELT, 0.7, 0.9)}>no text</text>
 		</svg>
 	</li>
 	<li class="tile">
@@ -402,10 +402,6 @@
 
 		.belt text {
 			font-size: 16px;
-		}
-
-		.name {
-			translate: 8px; /* clear of the edge */
 		}
 	}
 
