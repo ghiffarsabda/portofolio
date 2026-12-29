@@ -525,7 +525,7 @@
 		display: grid;
 		grid-template-columns: repeat(2, auto);
 		gap: 1.5rem clamp(0.6rem, 3.5vw, 2.5rem);
-		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
+		font: 400 clamp(0.65rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
 		/* text size of the groups with two tools and with three */
 		--two: 1;
 		--three: 0.9;
@@ -569,10 +569,28 @@
 		--logo: 1.4em;
 	}
 
-	.stack section > ul.three {
-		--size: var(--three);
-		--logo: 1.3em;
-		gap: var(--row-gap);
+	/* Three tools: smaller and stacked when all groups share a row, otherwise the third
+	   goes in a second column, in line with the group above it */
+	@media (min-width: 56rem) {
+		.stack section > ul.three {
+			--size: var(--three);
+			--logo: 1.3em;
+			gap: var(--row-gap);
+		}
+	}
+
+	@media (width < 56rem) {
+		.stack section:has(.three),
+		.stack section > ul.three {
+			grid-column: span 2;
+			grid-template-columns: subgrid;
+			column-gap: normal;
+		}
+
+		.stack section > ul.three {
+			grid-template-rows: auto auto;
+			grid-auto-flow: column;
+		}
 	}
 
 	section > ul > li {
