@@ -222,56 +222,83 @@
 	<li class="tile">
 		<strong>Tantivy</strong>Splits it in chunks and makes them searchable.
 		<svg class="scene tantivy" viewBox="0 0 300 172" aria-hidden="true" {@attach inView}>
-			<!-- Up, to make room for the search -->
+			<!-- Up, to make room for the search, and back down -->
 			<g
 				{@attach loop(6000, [
 					{ transform: 'translateY(36px)' },
-					{ transform: 'translateY(36px)', offset: 0.55, easing: EASE },
-					{ transform: 'none', offset: 0.61 },
-					{ transform: 'none' }
+					{ transform: 'translateY(36px)', offset: 0.31, easing: EASE },
+					{ transform: 'none', offset: 0.37 },
+					{ transform: 'none', offset: 0.82, easing: EASE },
+					{ transform: 'translateY(36px)', offset: 0.87 },
+					{ transform: 'translateY(36px)' }
 				])}
 			>
-				<!-- One pile, thrown to the sides from the top; the bottom one is drawn first and goes last -->
+				<!-- One pile, thrown to the sides from the top and stacked again from the bottom, which is drawn first -->
 				{#each [2, 1, 3, 0] as i, level}
 					{@const x = 42 + i * 72}
-					{@const at = 0.15 + (3 - level) * 0.09}
+					{@const at = 0.08 + (3 - level) * 0.05}
+					{@const back = 0.86 + level * 0.03}
 					{@const side = i < 2 ? -1 : 1}
 					{@const piled = `translate(${150 - x}px, ${level * -21}px)`}
 					<g
 						class="thrown"
 						{@attach loop(6000, [
-							{ transform: piled, opacity: 0 },
-							{ transform: piled, opacity: 1, offset: 0.04 },
+							{ transform: piled },
 							{ transform: piled, offset: at, easing: 'ease-out' },
-							{ transform: `translate(${(150 - x) / 2}px, ${level * -21 - 20}px) rotate(${side * 20}deg)`, offset: at + 0.04, easing: 'ease-in' },
-							{ transform: 'none', offset: at + 0.08, easing: 'ease-out' },
-							{ transform: 'translateY(-4px)', offset: at + 0.095, easing: 'ease-in' },
-							{ transform: 'none', offset: at + 0.11 },
-							{ transform: 'none', opacity: 1, offset: 0.94 },
-							{ transform: 'none', opacity: 0, offset: 0.98 },
-							{ transform: 'none', opacity: 0 }
+							{ transform: `translate(${(150 - x) / 2}px, ${level * -21 - 20}px) rotate(${side * 20}deg)`, offset: at + 0.022, easing: 'ease-in' },
+							{ transform: 'none', offset: at + 0.045, easing: 'ease-out' },
+							{ transform: 'translateY(-4px)', offset: at + 0.055, easing: 'ease-in' },
+							{ transform: 'none', offset: at + 0.065 },
+							{ transform: 'none', offset: back, easing: 'ease-out' },
+							{ transform: `translate(${(150 - x) / 2}px, ${level * -21 - 12}px) rotate(${side * 12}deg)`, offset: back + 0.02, easing: 'ease-in' },
+							{ transform: piled, offset: back + 0.04 },
+							{ transform: piled }
 						])}
 					>
-						<g {@attach i === 2 && shake(0.72, 4, 6000)}>
+						<g {@attach i === 2 && shake(0.48, 4, 6000)}>
 							<g class:match={i === 2}>{@render chunk(x - 20, 70)}</g>
 							{#if i === 2}
 								<!-- The same chunk unlit, on top until the search finds it -->
-								<g opacity="0" {@attach loop(6000, [{ opacity: 1 }, { opacity: 1, offset: 0.69 }, { opacity: 0, offset: 0.72 }, { opacity: 0 }])}>
+								<g
+									opacity="0"
+									{@attach loop(6000, [
+										{ opacity: 1 },
+										{ opacity: 1, offset: 0.45 },
+										{ opacity: 0, offset: 0.48 },
+										{ opacity: 0, offset: 0.78 },
+										{ opacity: 1, offset: 0.82 },
+										{ opacity: 1 }
+									])}
+								>
 									{@render chunk(x - 20, 70)}
 								</g>
 							{/if}
 						</g>
 					</g>
-					<text class="mid strong" {x} y="62" {@attach show(6000, at + 0.08)}>25K</text>
+					<text class="mid strong" {x} y="62" {@attach show(6000, at + 0.04, 0.8)}>25K</text>
 				{/each}
 				<!-- What's left on the pile -->
 				{#each ['100K tokens', '75K', '50K', '25K'] as left, thrown}
-					<text class="mid strong" x="150" y={-1 + thrown * 21} opacity="0" {@attach show(6000, thrown && 0.08 + thrown * 0.09, 0.12 + thrown * 0.09)}
-						>{left}</text
+					{@const at = 0.04 + thrown * 0.05}
+					<text
+						class="mid strong"
+						x="150"
+						y={-1 + thrown * 21}
+						opacity="0"
+						{@attach loop(6000, [
+							{ opacity: thrown ? 0 : 1 },
+							{ opacity: thrown ? 0 : 1, offset: at },
+							{ opacity: 1, offset: at },
+							{ opacity: 1, offset: at + 0.05 },
+							{ opacity: 0, offset: at + 0.05 },
+							{ opacity: 0, offset: 0.96 },
+							{ opacity: thrown ? 0 : 1, offset: 0.99 },
+							{ opacity: thrown ? 0 : 1 }
+						])}>{left}</text
 					>
 				{/each}
 			</g>
-			<g {@attach show(6000, 0.58)}>
+			<g {@attach show(6000, 0.34, 0.78)}>
 				<rect class="box" x="78" y="128" width="144" height="30" rx="15" />
 				<text
 					class="mid"
@@ -279,13 +306,13 @@
 					y="147"
 					{@attach loop(6000, [
 						{ clipPath: 'inset(0 100% 0 0)' },
-						{ clipPath: 'inset(0 100% 0 0)', offset: 0.6, easing: 'steps(14)' },
-						{ clipPath: 'inset(0 0 0 0)', offset: 0.68 },
+						{ clipPath: 'inset(0 100% 0 0)', offset: 0.36, easing: 'steps(14)' },
+						{ clipPath: 'inset(0 0 0 0)', offset: 0.44 },
 						{ clipPath: 'inset(0 0 0 0)' }
 					])}>board members?</text
 				>
 			</g>
-			<g {@attach show(6000, 0.73)}>
+			<g {@attach show(6000, 0.49, 0.78)}>
 				<text class="end strong" x="152" y="20">somewhere here</text>
 				<text class="end" x="152" y="35">top-k = 1</text>
 				<path class="pointer" d="M158 16C178 14 186 23 186 46M180.5 40.5L186 46.5L191.5 40.5" />
