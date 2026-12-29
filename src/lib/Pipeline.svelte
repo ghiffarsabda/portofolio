@@ -13,7 +13,7 @@
 		{ index: 62, name: 'Siti', age: 58 },
 		{ index: 46, name: 'Agus', age: 61 }
 	];
-	const AGENT = 10800;
+	const AGENT = 12000;
 	const toc = [
 		['Profile', '1-5'],
 		['Governance', '6-48'],
@@ -332,10 +332,10 @@
 			<g
 				{@attach loop(AGENT, [
 					{ transform: 'translateY(80px)' },
-					{ transform: 'translateY(80px)', offset: 0.067, easing: EASE },
-					{ transform: 'translateY(61px)', offset: 0.1 },
-					{ transform: 'translateY(61px)', offset: 0.175, easing: EASE },
-					{ transform: 'none', offset: 0.217 },
+					{ transform: 'translateY(80px)', offset: 0.06, easing: EASE },
+					{ transform: 'translateY(61px)', offset: 0.09 },
+					{ transform: 'translateY(61px)', offset: 0.158, easing: EASE },
+					{ transform: 'none', offset: 0.195 },
 					{ transform: 'none' }
 				])}
 			>
@@ -343,8 +343,8 @@
 					<g
 						{@attach loop(AGENT, [
 							{ transform: 'translateX(38px)' },
-							{ transform: 'translateX(38px)', offset: 0.067, easing: EASE },
-							{ transform: 'none', offset: 0.1 },
+							{ transform: 'translateX(38px)', offset: 0.06, easing: EASE },
+							{ transform: 'none', offset: 0.09 },
 							{ transform: 'none' }
 						])}
 					>
@@ -352,8 +352,8 @@
 						<text class="mid" x="112" y="21">How old is the board?</text>
 					</g>
 				</g>
-				<path class="pointer gray" d="M17 36v19h9m-3.5-3.5 3.5 3.5-3.5 3.5" {@attach show(AGENT, 0.092, 0.95)} />
-				<g {@attach show(AGENT, 0.092, 0.95)}>
+				<path class="pointer gray" d="M17 36v19h9m-3.5-3.5 3.5 3.5-3.5 3.5" {@attach show(AGENT, 0.083, 0.95)} />
+				<g {@attach show(AGENT, 0.083, 0.95)}>
 					<rect class="code" x="30" y="40" width="264" height="30" rx="15" />
 					<text
 						class="query mid"
@@ -361,8 +361,8 @@
 						y="59"
 						{@attach loop(AGENT, [
 							{ clipPath: 'inset(0 100% 0 0)' },
-							{ clipPath: 'inset(0 100% 0 0)', offset: 0.108, easing: 'steps(30)' },
-							{ clipPath: 'inset(0 0 0 0)', offset: 0.158 },
+							{ clipPath: 'inset(0 100% 0 0)', offset: 0.097, easing: 'steps(30)' },
+							{ clipPath: 'inset(0 0 0 0)', offset: 0.142 },
 							{ clipPath: 'inset(0 0 0 0)' }
 						])}>section:board AND (age OR born)</text
 					>
@@ -370,11 +370,11 @@
 			</g>
 			<g transform="translate(0 4)">
 				<!-- Every chunk, scanned -->
-				<g opacity="0" {@attach show(AGENT, 0.2, 0.442)}>
+				<g opacity="0" {@attach show(AGENT, 0.18, 0.381)}>
 					{#each { length: 100 }, i}
 						{@const hit = relevant.findIndex(({ index }) => index === i)}
-						{@const at = 0.317 + hit * 0.034}
-						<!-- One by one, each with a single jolt -->
+						{@const at = 0.21 + (((i % 25) + 0.5) / 25) * 0.1}
+						<!-- Lit as the scan passes, each with a single jolt -->
 						<g
 							{@attach hit >= 0 &&
 								loop(AGENT, [
@@ -397,14 +397,14 @@
 							/>
 						</g>
 					{/each}
-					<g {@attach show(AGENT, 0.208, 0.308)}>
+					<g {@attach show(AGENT, 0.187, 0.31)}>
 						<path
 							class="beam"
 							d="M4 88v70"
 							{@attach loop(AGENT, [
 								{ transform: 'none' },
-								{ transform: 'none', offset: 0.233 },
-								{ transform: 'translateX(292px)', offset: 0.308 },
+								{ transform: 'none', offset: 0.21 },
+								{ transform: 'translateX(292px)', offset: 0.31 },
 								{ transform: 'translateX(292px)' }
 							])}
 						/>
@@ -419,11 +419,11 @@
 						opacity="0"
 						{@attach loop(AGENT, [
 							{ transform: closed, opacity: 0 },
-							{ transform: closed, opacity: 0, offset: 0.429 },
-							{ transform: closed, opacity: 1, offset: 0.433, easing: EASE },
-							{ transform: 'none', opacity: 1, offset: 0.483 },
-							{ transform: 'none', opacity: 1, offset: 0.792 },
-							{ transform: 'scale(0.9)', opacity: 0, offset: 0.817 },
+							{ transform: closed, opacity: 0, offset: 0.369 },
+							{ transform: closed, opacity: 1, offset: 0.373, easing: EASE },
+							{ transform: 'none', opacity: 1, offset: 0.418 },
+							{ transform: 'none', opacity: 1, offset: 0.696 },
+							{ transform: 'scale(0.9)', opacity: 0, offset: 0.719 },
 							{ transform: 'scale(0.9)', opacity: 0 }
 						])}
 					>
@@ -433,11 +433,11 @@
 						<path class="person" d="M{x - 13} 128c0-20 26-20 26 0z" />
 						<text class="mid printed" {x} y="146">{name}</text>
 						<text class="mid printed" {x} y="167">Age {age}</text>
-						<rect class="row" x={x - 32} y="152" width="64" height="22" {@attach show(AGENT, 0.547 + i * 0.04)} />
+						<rect class="row" x={x - 32} y="152" width="64" height="22" {@attach show(AGENT, 0.476 + i * 0.04)} />
 					</g>
 				{/each}
 				<!-- And the answer, typed out -->
-				<g {@attach show(AGENT, 0.808, 0.95)}>
+				<g {@attach show(AGENT, 0.711, 0.95)}>
 					<image href={deepseek} x="72" y="122" width="22" height="16" />
 					<text
 						class="answer"
@@ -446,16 +446,16 @@
 						textLength="112"
 						{@attach loop(AGENT, [
 							{ clipPath: 'inset(0 100% 0 0)' },
-							{ clipPath: 'inset(0 100% 0 0)', offset: 0.842, easing: 'steps(14)' },
-							{ clipPath: 'inset(0 0 0 0)', offset: 0.9 },
+							{ clipPath: 'inset(0 100% 0 0)', offset: 0.741, easing: 'steps(14)' },
+							{ clipPath: 'inset(0 0 0 0)', offset: 0.793 },
 							{ clipPath: 'inset(0 0 0 0)' }
 						])}>57 on average.</text
 					>
 					<g
 						{@attach loop(AGENT, [
 							{ transform: 'translateX(-112px)' },
-							{ transform: 'translateX(-112px)', offset: 0.842, easing: 'steps(14)' },
-							{ transform: 'none', offset: 0.9 },
+							{ transform: 'translateX(-112px)', offset: 0.741, easing: 'steps(14)' },
+							{ transform: 'none', offset: 0.793 },
 							{ transform: 'none' }
 						])}
 					>
