@@ -330,27 +330,28 @@
 			<!-- The question in the middle, then up for the query, then both up for the chunks -->
 			<g
 				{@attach loop(AGENT, [
-					{ transform: 'translateY(78px)' },
-					{ transform: 'translateY(78px)', offset: 0.08, easing: EASE },
-					{ transform: 'translateY(61px)', offset: 0.12 },
-					{ transform: 'translateY(61px)', offset: 0.21, easing: EASE },
+					{ transform: 'translateY(80px)' },
+					{ transform: 'translateY(80px)', offset: 0.08, easing: EASE },
+					{ transform: 'translateY(59px)', offset: 0.12 },
+					{ transform: 'translateY(59px)', offset: 0.21, easing: EASE },
 					{ transform: 'none', offset: 0.26 },
 					{ transform: 'none' }
 				])}
 			>
 				<g {@attach show(AGENT, 0, 0.95)}>
-					<rect class="box" x="44" y="2" width="212" height="30" rx="15" />
-					<text class="mid" x="150" y="21">How old is the board?</text>
+					<rect class="box" x="34" y="2" width="232" height="26" rx="13" />
+					<text class="mid" x="150" y="19">How old is the board?</text>
 				</g>
-				<g {@attach show(AGENT, 0.1, 0.95)}>
-					<rect class="code" x="6" y="38" width="288" height="30" rx="15" />
+				<path class="pointer" d="M150 31v10m-4-4 4 4 4-4" {@attach show(AGENT, 0.09, 0.95)} />
+				<g {@attach show(AGENT, 0.11, 0.95)}>
+					<rect class="code" x="34" y="45" width="232" height="26" rx="13" />
 					<text
 						class="query mid"
 						x="150"
-						y="57"
+						y="62"
 						{@attach loop(AGENT, [
 							{ clipPath: 'inset(0 100% 0 0)' },
-							{ clipPath: 'inset(0 100% 0 0)', offset: 0.12, easing: 'steps(30)' },
+							{ clipPath: 'inset(0 100% 0 0)', offset: 0.13, easing: 'steps(30)' },
 							{ clipPath: 'inset(0 0 0 0)', offset: 0.19 },
 							{ clipPath: 'inset(0 0 0 0)' }
 						])}>section:board AND (age OR born)</text
@@ -687,6 +688,10 @@
 	.printed {
 		fill: #191919;
 		font-weight: 700;
+	}
+
+	.agents .query {
+		font-size: 11px;
 	}
 
 	.agents .tag {
