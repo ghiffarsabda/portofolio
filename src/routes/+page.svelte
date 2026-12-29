@@ -292,7 +292,7 @@
 		width: min(48rem, 84vw);
 		color: #fff;
 		--small: 0.6;
-		--gap: 2.75rem; /* name to subtitle and subtitle to stack, once shrunk */
+		--gap: 1.75rem; /* name to subtitle and subtitle to stack, once shrunk */
 		--h1-gap: 1.4rem; /* full size: leaves room for both bounding boxes */
 	}
 
