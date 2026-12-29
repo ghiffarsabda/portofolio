@@ -45,7 +45,7 @@
 	let haunted = false;
 	let projectList: HTMLElement;
 	let placed = $state<string[]>([]); // the sections under the stack that are filled
-	let crews = $state.raw<{ name: string; ready: (overlay: HTMLElement) => void }[]>([]); // the ones being filled
+	let crews = $state.raw<{ name: string; size: number; ready: (overlay: HTMLElement) => void }[]>([]); // the ones being filled
 	const settled = $derived(stacked && !crews.length);
 	const waiting = (name: string) => !skipped && !placed.includes(name);
 
@@ -104,25 +104,25 @@
 
 	/** Measured all at once: doing it one by one between animations makes phones stutter. */
 	const measure = (els: HTMLElement[]): Item[] =>
-		els.map((el) => ({
+		els.filter((el) => el.getClientRects().length).map((el) => ({
 			r: el.getBoundingClientRect(),
 			async carry(dx, dy, duration) {
 				el.style.opacity = '1';
 				el.style.color = ACCENT; // not part of the animation, so that can run on the GPU
 				await live(el.animate({ transform: [translate(dx, dy), translate(0, 0)] }, { duration, easing: EASE }).finished);
 				el.style.color = '';
-				el.animate({ color: [ACCENT, '#fff'] }, 175);
+				el.animate([{ color: ACCENT }, {}], 175);
 			}
 		}));
 
-	/** Pick an item up near its slot and drag it home. */
-	async function place(agent: Agent, { r, carry }: Item) {
+	/** Pick an item up near its slot and drag it home. `slow` stretches the timing. */
+	async function place(agent: Agent, { r, carry }: Item, slow = 1) {
 		const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
 		const x = clamp(cx + rand(-180, 180), innerWidth);
 		const y = clamp(cy + rand(90, 220) * (Math.random() < 0.5 ? -1 : 1), innerHeight);
-		await move(agent, x, y, rand(70, 120));
+		await move(agent, x, y, rand(70, 120) * slow);
 
-		const duration = rand(130, 200);
+		const duration = rand(130, 200) * slow;
 		carry(x - cx, y - cy, duration);
 		await move(agent, cx, cy, duration);
 	}
@@ -224,12 +224,12 @@
 	/** The first cursor marks out the area, then a small crew fills it in reading order. */
 	async function fillArea(agents: Agent[], box: HTMLElement, area: HTMLElement, contents: string, beside = false) {
 		const items = measure([...area.querySelectorAll<HTMLElement>(contents)].reverse());
-		await drawBox(agents[0], box, area);
+		await drawBox(agents[0], box, area, 1.4);
 		await Promise.all(
 			agents.map(async (agent, i) => {
 				await sleep(i * 60);
 				let item: Item | undefined;
-				while ((item = items.pop())) await place(agent, item);
+				while ((item = items.pop())) await place(agent, item, 2.2);
 				const exit = offscreen(beside);
 				await move(agent, exit.x, exit.y, 400);
 			})
@@ -255,50 +255,64 @@
 
 	async function fillSection(section: HTMLElement) {
 		const name = section.dataset.name!;
-		const overlay = await live(new Promise<HTMLElement>((ready) => (crews = [...crews, { name, ready }])));
+		// Down to every line of text, and a cursor for every two of them
+		const pieces = ':scope > :is(h2, summary), li > :is(a, b, small, div:not(.timeline)), button :is(b, .line, .chevron)';
+		const size = Math.min(Math.max(Math.ceil(section.querySelectorAll(pieces).length / 2), 3), 9);
+		const overlay = await live(new Promise<HTMLElement>((ready) => (crews = [...crews, { name, size, ready }])));
 		overlay.style.top = `${scrollY}px`; // from here on it scrolls along with the page
 		const agents = [...overlay.querySelectorAll('.cursor')].map((el) => ({ el, ...offscreen(true) }));
-		await fillArea(agents, overlay.querySelector<HTMLElement>('.box')!, section, ':scope > :is(h2, summary), :scope > ul > li', true);
+		await fillArea(agents, overlay.querySelector<HTMLElement>('.box')!, section, pieces, true);
 		placed.push(name);
 		crews = crews.filter((crew) => crew.name !== name);
 	}
 
-	/** A lone cursor comes back to try two random cards, then runs away. Visitors scare it off early. */
+	/** A lone cursor comes back to try a random card and the first company, then runs away. Visitors scare it off early. */
 	async function haunt() {
 		if (haunted) return;
 		haunted = true;
 		const scared = new Promise<never>((_, reject) => (scare = reject));
 		const step = <T,>(promise: Promise<T>) => Promise.race([promise, scared]);
 		let agent: Agent | undefined;
+		let opened = false;
 		try {
 			await step(wait(600));
-			if (expanded || stackList.matches(':hover')) return;
+			if (expanded || company || stackList.matches(':hover')) return;
 			haunting = true;
 			await tick();
 			agent = { el: ghost!.firstElementChild!, ...offscreen() };
-			const buttons = [...stackList.querySelectorAll('button')].sort(() => Math.random() - 0.5);
-			for (const button of buttons.slice(0, 2)) {
-				const area = stackList.getBoundingClientRect();
-				if (expanded) {
-					// Out of the area, so the first card closes
-					await step(glide(agent, agent.x, area.bottom + 40, 350));
-					expanded = undefined;
-					await step(wait(CARD_DURATION + 150));
-				}
-				const r = button.getBoundingClientRect();
-				await step(glide(agent, r.left + r.width / 2, r.top + r.height / 2, 700));
-				button.click();
-				await step(wait(CARD_DURATION));
-				// Have a look around
-				await step(glide(agent, area.left + area.width * rand(0.5, 0.8), area.top + area.height * rand(0.5, 0.8), 900));
-				await step(wait(700));
-			}
+			const buttons = stackList.querySelectorAll('button');
+			const button = buttons[Math.floor(rand(0, buttons.length))];
+			const area = stackList.getBoundingClientRect();
+			const r = button.getBoundingClientRect();
+			await step(glide(agent, r.left + r.width / 2, r.top + r.height / 2, 700));
+			button.click();
+			await step(wait(CARD_DURATION));
+			// Have a look around
+			await step(glide(agent, area.left + area.width * rand(0.5, 0.8), area.top + area.height * rand(0.5, 0.8), 900));
+			await step(wait(900));
+
+			// Out of the area, so the card closes, and on to the company
+			const first = projectList.querySelector('.company button')!;
+			const c = first.getBoundingClientRect();
+			const there = glide(agent, c.left + Math.min(c.width / 2, 150), c.top + c.height / 2, 700);
+			await step(wait(200));
+			expanded = undefined;
+			await step(there);
+			show(first.querySelector('b')!.textContent!);
+			opened = true;
+			await step(wait(700));
+			// Its story is in the panel, or under it on phones
+			const story = [...document.querySelectorAll('.panel .story, .timeline.open .story')].find((el) => el.getClientRects().length)!;
+			const v = story.getBoundingClientRect();
+			await step(glide(agent, v.left + v.width * rand(0.4, 0.7), clamp(v.top + rand(120, 260), innerHeight), 900));
+			await step(wait(1300));
 		} catch {
 			// scared off
 		} finally {
 			scare = undefined;
 			if (agent) {
 				if (!stackList.matches(':hover')) expanded = undefined;
+				if (opened && !document.querySelector('.company:hover, .panel:hover')) show();
 				const exit = offscreen();
 				await glide(agent, exit.x, exit.y, 400, 'cubic-bezier(0.5, 0, 0.9, 0.5)');
 				haunting = false;
@@ -427,7 +441,7 @@
 			const agents = [...selection.querySelectorAll('.cursor')].map((el) => ({ el, ...offscreen() }));
 			const [selectBox, stackBox] = selection.querySelectorAll<HTMLElement>('.box');
 			await shrink(agents[0], selectBox);
-			await Promise.all([fillArea(agents, stackBox, stackList, 'h2, section > ul > li'), fillSections()]);
+			await Promise.all([fillArea(agents, stackBox, stackList, 'h2, .tool > :not(.sign)'), fillSections()]);
 		}
 		stacked = true;
 		select = 'off';
@@ -663,16 +677,16 @@
 			{/if}
 		</div>
 		<div class="box"><i>Tech stack area</i></div>
-		{#each { length: 6 }}
+		{#each { length: 10 }}
 			{@render cursor()}
 		{/each}
 	</div>
 {/if}
 
-{#each crews as { name, ready } (name)}
+{#each crews as { name, size, ready } (name)}
 	<div class="overlay along" style:--accent={ACCENT} aria-hidden="true" {@attach ready}>
 		<div class="box"><i>{name} area</i></div>
-		{#each { length: 4 }}
+		{#each { length: size }}
 			{@render cursor()}
 		{/each}
 	</div>
@@ -991,6 +1005,11 @@
 		color: inherit;
 		font-weight: 700;
 		text-underline-offset: 0.25em;
+	}
+
+	/* So the swarm can carry them */
+	.projects section :is(a, b, small) {
+		display: inline-block;
 	}
 
 	.projects a:hover {
@@ -1456,7 +1475,7 @@
 	/* Hidden until the swarm has built it; visible straight away without JS or with reduced motion */
 	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
 		main:not(.done) :is(.name, p > span),
-		.stack:not(.stacked) :is(h2, li) {
+		.stack:not(.stacked) :is(h2, .tool > *) {
 			opacity: 0;
 		}
 
@@ -1469,7 +1488,8 @@
 		}
 
 		.waiting > :is(h2, summary),
-		.waiting > ul > li {
+		.waiting > ul > li > :is(a, b, small, div),
+		.waiting button :is(b, .line, .sign, .chevron) {
 			opacity: 0;
 		}
 
@@ -1541,6 +1561,7 @@
 
 	.overlay {
 		position: fixed;
+		z-index: 3; /* over the panel */
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;
