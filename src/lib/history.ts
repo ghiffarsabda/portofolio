@@ -22,8 +22,8 @@ export type History = {
 export const history: Record<string, History> = {
 	'Pratama Indomitra': {
 		title: 'What I did in Pratama as a Researcher',
-		subtitle: "And how I collected 900+ IDX listed companies' quantitative and qualitative financial data over the past 10 years in less than 30 days.",
-		short: '900+ IDX companies, 10 years of data, in less than 30 days.',
+		subtitle: "And how I collected <b>900+ IDX listed companies'</b> quantitative and qualitative financial data over the past <b>10 years</b> in <b>less than 30 days</b>.",
+		short: '<b>900+ IDX companies</b>, <b>10 years</b> of data, in <b>less than 30 days</b>.',
 		skills: ['Data collection', 'Web scraping', 'RAG', 'AI agents', 'OCR'],
 		stack: ['Python', 'Docling', 'Tantivy', 'Google Cloud'],
 		body: Pratama

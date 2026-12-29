@@ -21,7 +21,7 @@
 	<strong>An empty data panel</strong>
 	{#if !brief}<span class="line">Day one</span>{/if}
 	<div>
-		{brief ? `Me and my partner were given this to fill in:` : `Pratama is actually a tax consulting firm, but they do have a research department around taxes and finance. On the first day, me and my partner were given this to fill in:`}
+		{@html brief ? `Me and my partner were given this to fill in:` : `Pratama is actually a tax consulting firm, but they do have a <b>research department around taxes and finance</b>. On the first day, me and my partner were given this to fill in:`}
 	</div>
 	<div class="tile">
 		<div class="sum">
@@ -50,10 +50,10 @@
 	<strong>The easy part</strong>
 	{#if !brief}<span class="line">40 of the 56</span>{/if}
 	<a class="tile" href="https://huggingface.co/datasets/Azzindani/IDX_Financial_Statements" target="_blank" rel="noopener">
-		<strong>Someone already collected the XBRL files ↗</strong>{brief ? `yfinance filled the gaps. One simple Python script.` : `Some were missing or written poorly, so I filled those in from yfinance. One simple Python script and it works nicely.`}
+		<strong>Someone already collected the XBRL files ↗</strong>{@html brief ? `<b>yfinance</b> filled the gaps. <b>One simple Python script.</b>` : `Some were missing or written poorly, so I filled those in from <b>yfinance</b>. <b>One simple Python script</b> and it works nicely.`}
 	</a>
 	<div class="tile">
-		<strong>ESG scores are cheap</strong>{brief ? `One API call to Investverte. The missing ones, we got ourselves.` : `Just a simple API call to Investverte. A lot of companies still weren't in there though, so we had to get those ourselves.`}
+		<strong>ESG scores are cheap</strong>{@html brief ? `<b>One API call</b> to Investverte. The missing ones, we got ourselves.` : `Just <b>a simple API call</b> to Investverte. A lot of companies still weren't in there though, so <b>we had to get those ourselves</b>.`}
 	</div>
 </div>
 
@@ -61,7 +61,7 @@
 	<strong>And then there comes the hard part</strong>
 	{#if !brief}<span class="line">The other 16</span>{/if}
 	<div>
-		{brief ? `Remaining data does not already exist. We extract it from annual reports ourselves then faced a wall.` : `A lot of these don't exist anywhere openly. Even if they do, they're paid and over our budget. So we had to get them ourselves, out of annual and sustainability reports. Unfortunately, we faced a wall.`}
+		{@html brief ? `Remaining data <b>does not already exist</b>. We <b>extract it from annual reports ourselves</b> then faced a wall.` : `A lot of these <b>don't exist anywhere openly</b>. Even if they do, they're paid and over our budget. So we had to <b>get them ourselves, out of annual and sustainability reports</b>. Unfortunately, we faced a wall.`}
 	</div>
 	<div class="tile">
 		<strong>What IDX has, vs. what we need</strong>
@@ -73,9 +73,9 @@
 			</div>
 		{/if}
 		<ul>
-			<li>{brief ? `No "download all" button.` : `No "download all PDFs" button.`}</li>
-			<li>{brief ? `Wrong years, even wrong companies.` : `2022 reports named 2023, or even the wrong company's file.`}</li>
-			<li>{brief ? `Some reports just aren't there.` : `Some companies did publish a report. It's just not there.`}</li>
+			<li>{@html brief ? `<b>No "download all"</b> button.` : `<b>No "download all PDFs"</b> button.`}</li>
+			<li>{@html brief ? `<b>Wrong years</b>, even <b>wrong companies</b>.` : `2022 reports named 2023, or even <b>the wrong company's file</b>.`}</li>
+			<li>{@html brief ? `Some reports <b>just aren't there</b>.` : `Some companies did publish a report. <b>It's just not there.</b>`}</li>
 		</ul>
 	</div>
 </div>
@@ -90,14 +90,14 @@
 		<div class="bill"><span>Total</span><b>$10</b></div>
 	</div>
 	<div class="tile">
-		<strong>{brief ? `Why not just a crawler?` : `Why use an AI? Why not just a simple crawler?`}</strong>{brief ? `900+ websites, all laid out differently. $10 gets the job done.` : `Because a lot of these websites are SPAs with no clear sitemap, and all of them are laid out differently. Mapping out 900+ websites is not worth the effort when $10 gets the job done.`}
+		<strong>{brief ? `Why not just a crawler?` : `Why use an AI? Why not just a simple crawler?`}</strong>{@html brief ? `900+ websites, <b>all laid out differently</b>. <b>$10</b> gets the job done.` : `Because a lot of these websites are SPAs with no clear sitemap, and <b>all of them are laid out differently</b>. Mapping out 900+ websites is not worth the effort when <b>$10 gets the job done</b>.`}
 	</div>
 </div>
 
 <div class="chapter">
 	<strong>{brief ? `Pulling the data out is hard too` : `Now pulling the data out is also a hard part`}</strong>
 	{#if !brief}<span class="line">Mostly poor scans</span>{/if}
-	<div>{brief ? `OCR alone won't work, and whole PDFs are costly for an LLM. So, a RAG pipeline.` : `Every layout is different, so OCR and a Python script alone won't work. And feeding whole PDFs to an LLM is costly. So we built a proper RAG pipeline.`}</div>
+	<div>{@html brief ? `<b>OCR alone won't work</b>, and whole PDFs are <b>costly for an LLM</b>. So, a <b>RAG pipeline</b>.` : `Every layout is different, so <b>OCR and a Python script alone won't work</b>. And feeding whole PDFs to an LLM is <b>costly</b>. So we built <b>a proper RAG pipeline</b>.`}</div>
 	<Pipeline {brief} />
 	<div>Yea, that's basically it.</div>
 </div>

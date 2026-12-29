@@ -480,7 +480,7 @@
 {#snippet story({ title, subtitle, short, skills = [], stack = [], stats, timeline, body: Body }: History, brief = false)}
 	<div class="story">
 		<h3>{title}</h3>
-		<div class="lead">{brief ? short : subtitle}</div>
+		<div class="lead">{@html brief ? short : subtitle}</div>
 		{#if skills.length || stack.length}
 			<ul class="tags">
 				{#each skills as skill}<li class="skill">{skill}</li>{/each}
@@ -1196,6 +1196,10 @@
 	.story :global(.tile),
 	.story :global(.chapter) {
 		color: #c4c4c4;
+	}
+
+	.story :global(b) {
+		color: #fff;
 	}
 
 	.story :global(strong) {
