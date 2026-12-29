@@ -413,6 +413,7 @@
 				<!-- The three that matter, opened up -->
 				{#each relevant as { index, name, age }, i}
 					{@const x = 56 + i * 94}
+					{@const at = 0.476 + i * 0.06}
 					{@const closed = `translate(${10.8 + (index % 25) * 11.6 - x}px, ${Math.floor(index / 25) * 14 - 28}px) scale(0.12)`}
 					<g
 						class="doc"
@@ -422,9 +423,10 @@
 							{ transform: closed, opacity: 0, offset: 0.369 },
 							{ transform: closed, opacity: 1, offset: 0.373, easing: EASE },
 							{ transform: 'none', opacity: 1, offset: 0.418 },
-							{ transform: 'none', opacity: 1, offset: 0.696 },
-							{ transform: 'scale(0.9)', opacity: 0, offset: 0.719 },
-							{ transform: 'scale(0.9)', opacity: 0 }
+							{ transform: 'none', opacity: 1, offset: 0.69, easing: 'ease-in' },
+							{ transform: 'scale(0)', opacity: 1, offset: 0.72 },
+							{ transform: 'scale(0)', opacity: 0, offset: 0.72 },
+							{ transform: 'scale(0)', opacity: 0 }
 						])}
 					>
 						<rect class="sheet" x={x - 40} y="80" width="80" height="100" rx="3" />
@@ -433,11 +435,30 @@
 						<path class="person" d="M{x - 13} 128c0-20 26-20 26 0z" />
 						<text class="mid printed" {x} y="146">{name}</text>
 						<text class="mid printed" {x} y="167">Age {age}</text>
-						<rect class="row" x={x - 32} y="152" width="64" height="22" {@attach show(AGENT, 0.476 + i * 0.04)} />
+						<!-- Drawn around the age, then gone before the next one starts -->
+						<rect
+							class="row"
+							x={x - 32}
+							y="152"
+							width="64"
+							height="22"
+							pathLength="1"
+							stroke-dasharray="1"
+							opacity="0"
+							{@attach loop(AGENT, [
+								{ strokeDashoffset: 1, opacity: 0 },
+								{ strokeDashoffset: 1, opacity: 0, offset: at },
+								{ strokeDashoffset: 1, opacity: 1, offset: at, easing: 'ease-in-out' },
+								{ strokeDashoffset: 0, opacity: 1, offset: at + 0.04 },
+								{ strokeDashoffset: 0, opacity: 1, offset: at + 0.048 },
+								{ strokeDashoffset: 0, opacity: 0, offset: at + 0.06 },
+								{ strokeDashoffset: 0, opacity: 0 }
+							])}
+						/>
 					</g>
 				{/each}
 				<!-- And the answer, typed out -->
-				<g {@attach show(AGENT, 0.711, 0.95)}>
+				<g {@attach show(AGENT, 0.715, 0.95)}>
 					<image href={deepseek} x="72" y="122" width="22" height="16" />
 					<text
 						class="answer"
