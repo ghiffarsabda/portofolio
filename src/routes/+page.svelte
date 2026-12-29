@@ -480,9 +480,14 @@
 										aria-expanded={company === name}
 										onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (company = company === name ? undefined : name)}
 									>
-										<b>{name}</b> — {period}<span class="sign" aria-hidden="true">{company === name ? '–' : '+'}</span>
-										<span class="role">{about}</span>
-										<small class="place">{place}</small>
+										<span>
+											<b>{name}</b><span class="sign" aria-hidden="true">{company === name ? '–' : '+'}</span>
+											<span class="line">{about}</span>
+										</span>
+										<small>
+											<span class="line">{period}</span>
+											<span class="line">{place}</span>
+										</small>
 									</button>
 									<div class="timeline" class:open={company === name}>
 										<ol>
@@ -894,17 +899,15 @@
 		color: #fff;
 	}
 
-	/* Hangs into the margin rather than wrap on narrow screens */
 	.company .sign {
-		position: absolute;
 		margin-left: 0.4em;
 	}
 
-	.role {
+	.line {
 		display: block;
 	}
 
-	.projects .place {
+	.projects .company button small {
 		margin: 0;
 	}
 
@@ -913,10 +916,16 @@
 			grid-column: 1 / -1;
 		}
 
-		.place {
-			position: absolute;
-			top: 0.6rem;
-			right: 0;
+		/* When and where on the right */
+		.company button {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+		}
+
+		.company button small {
+			line-height: 1.8; /* the same rows as the larger text beside it */
+			text-align: right;
 		}
 	}
 
