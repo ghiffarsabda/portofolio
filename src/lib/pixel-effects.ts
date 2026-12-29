@@ -34,7 +34,7 @@ function run(canvas: HTMLCanvasElement, width: number, height: number, duration:
 			const t = now - (start ??= now);
 			ctx.clearRect(0, 0, width, height);
 			const gone = progress(t, duration + hold, hold && DISSOLVE);
-			if (gone === 1) return resolve();
+			if (gone === 1 || !canvas.isConnected) return resolve(); // removed when the intro is skipped
 			draw(ctx, t);
 			if (gone) {
 				noise.forEach((n, i) => {

@@ -17,6 +17,7 @@
 	let select = $state<'off' | 'dragging' | 'selected'>('off');
 	let small = $state(false);
 	let stacked = $state(false);
+	let skipped = $state(false);
 	let stackList: HTMLElement;
 	let main: HTMLElement;
 	let selection = $state<HTMLElement>();
@@ -27,7 +28,9 @@
 
 	const rand = (min: number, max: number) => min + Math.random() * (max - min);
 	const clamp = (v: number, max: number) => Math.min(Math.max(v, 8), max - 24);
-	const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+	/** Every step of the intro waits through this. Once skipped it never resolves, so the intro just stops. */
+	const live = <T,>(step: Promise<T>) => step.then((v) => (skipped ? new Promise<never>(() => {}) : v));
+	const sleep = (ms: number) => live(new Promise((r) => setTimeout(r, ms)));
 	const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
 	/** A random point just outside the viewport. */
@@ -43,7 +46,7 @@
 		const to = translate(x, y);
 		Object.assign(agent, { x, y });
 		(agent.el as HTMLElement).style.transform = to;
-		return agent.el.animate({ transform: [from, to] }, { duration, easing: EASE }).finished;
+		return live(agent.el.animate({ transform: [from, to] }, { duration, easing: EASE }).finished);
 	}
 
 	/** Drag out a bounding box around `target`. `slow` stretches the timing. */
@@ -146,10 +149,10 @@
 	/** The subtitle's bold words show off. */
 	async function finale() {
 		const [pretty, scale, cheap] = subtitle.querySelectorAll('canvas');
-		await slideUnderline(subtitle.querySelector('.underline')!);
-		await flowerPop(pretty);
-		await barChart(scale, [...subtitle.querySelectorAll<HTMLElement>('.letter')]);
-		await coinStacks(cheap);
+		await live(slideUnderline(subtitle.querySelector('.underline')!));
+		await live(flowerPop(pretty));
+		await live(barChart(scale, [...subtitle.querySelectorAll<HTMLElement>('.letter')]));
+		await live(coinStacks(cheap));
 	}
 
 	/** One cursor selects everything and drags the corner in, making room underneath. */
@@ -194,6 +197,17 @@
 		await box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' }).finished;
 	}
 
+	/** Any key jumps to the finished page; browser shortcuts still work as usual. */
+	function skip(e: KeyboardEvent) {
+		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (e.key === ' ') e.preventDefault(); // don't scroll
+		skipped = true;
+		for (const animation of document.getAnimations()) animation.finish();
+		phase = 'done';
+		small = stacked = true;
+		select = 'off';
+	}
+
 	onMount(async () => {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			phase = 'done';
@@ -202,7 +216,7 @@
 		}
 		try {
 			// Measure with the real font, but don't wait forever for it.
-			await Promise.race([document.fonts.ready, sleep(1000)]);
+			await live(Promise.race([document.fonts.ready, sleep(1000)]));
 			phase = 'playing';
 			await tick();
 			if (tileLayer && overlay) await play(tileLayer, overlay);
@@ -224,6 +238,8 @@
 	});
 </script>
 
+<svelte:window onkeydown={skip} />
+
 <div class="page">
 	<main bind:this={main} class:done={phase === 'done'} class:small style:--accent={ACCENT}>
 		<h1 bind:this={heading}>
@@ -235,10 +251,10 @@
 			{/if}
 		</h1>
 		<p bind:this={subtitle}>
-			<span><b>A <span class="underline">builder</span></b></span> <span>of</span> <span><b>pretty<canvas class="pop" aria-hidden="true"></canvas></b></span> <span>things</span>
+			<span><b>A <span class="underline">builder</span></b></span> <span>of</span> <span><b>pretty{#if !skipped}<canvas class="pop" aria-hidden="true"></canvas>{/if}</b></span> <span>things</span>
 			<span>that</span><br />
-			<span>Runs</span> <span>at</span> <span><b>{#each 'scale' as letter}<span class="letter">{letter}</span>{/each}<canvas aria-hidden="true"></canvas></b>,</span> <span>and</span> <span>runs</span>
-			<span><b>cheap</b>.<canvas class="coins" aria-hidden="true"></canvas></span>
+			<span>Runs</span> <span>at</span> <span><b>{#each 'scale' as letter}<span class="letter">{letter}</span>{/each}{#if !skipped}<canvas aria-hidden="true"></canvas>{/if}</b>,</span> <span>and</span> <span>runs</span>
+			<span><b>cheap</b>.{#if !skipped}<canvas class="coins" aria-hidden="true"></canvas>{/if}</span>
 		</p>
 	</main>
 	<div class="stack" class:stacked bind:this={stackList}>
