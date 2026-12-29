@@ -398,7 +398,7 @@
 	<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>
 {/snippet}
 
-{#snippet story({ title, subtitle, stats, timeline }: History)}
+{#snippet story({ title, subtitle, stats, timeline, body: Body }: History)}
 	<div class="story">
 		<h3>{title}</h3>
 		<div class="lead">{subtitle}</div>
@@ -420,6 +420,7 @@
 				{/each}
 			</div>
 		{/each}
+		{#if Body}<Body />{/if}
 	</div>
 {/snippet}
 
@@ -1042,12 +1043,12 @@
 	}
 
 	.story .lead,
-	.story .tile,
-	.story .chapter {
+	.story :global(.tile),
+	.story :global(.chapter) {
 		color: #a3a3a3;
 	}
 
-	.story strong {
+	.story :global(strong) {
 		display: block;
 		color: #fff;
 	}
@@ -1059,7 +1060,7 @@
 		margin-top: 1.5rem;
 	}
 
-	.tile {
+	.story :global(.tile) {
 		display: block;
 		padding: 0.9rem 1.1rem;
 		background: #2a2a2a;
@@ -1071,24 +1072,24 @@
 		margin-left: 0.4em;
 	}
 
-	.stats strong {
+	.story .stats strong {
 		font-size: 1.6em;
 	}
 
-	.projects .story a.tile {
+	.projects .story :global(a.tile) {
 		font-weight: 400;
 	}
 
-	.story a.tile {
+	.story :global(a.tile) {
 		text-decoration: none;
 	}
 
-	.story a.tile:hover {
+	.story :global(a.tile:hover) {
 		background: #333;
 	}
 
 	/* Each job is a dot; its cards hang off the line down to the next one */
-	.chapter {
+	.story :global(.chapter) {
 		position: relative;
 		display: grid;
 		gap: 0.6rem;
@@ -1096,12 +1097,12 @@
 		padding-left: 1.4rem;
 	}
 
-	.chapter .line {
+	.story :global(.chapter .line) {
 		margin-top: -0.6rem;
 		font-size: 0.8em;
 	}
 
-	.chapter::before {
+	.story :global(.chapter::before) {
 		content: '';
 		position: absolute;
 		left: 0;
@@ -1112,7 +1113,7 @@
 		background: var(--accent);
 	}
 
-	.chapter::after {
+	.story :global(.chapter::after) {
 		content: '';
 		position: absolute;
 		left: calc(0.25rem - 0.5px);
@@ -1122,7 +1123,7 @@
 		background: #555;
 	}
 
-	.chapter:last-child::after {
+	.story :global(.chapter:last-child::after) {
 		bottom: 0;
 	}
 

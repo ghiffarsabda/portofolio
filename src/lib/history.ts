@@ -1,10 +1,14 @@
+import type { Component } from 'svelte';
 import { archive } from '#lib/archive.ts';
+import Pratama from '#lib/Pratama.svelte';
 
 const writeUp = (name: string) => archive.find((project) => project.name === name)?.url;
 
 export type History = {
 	title: string;
 	subtitle: string;
+	/** For a story told with its own visuals */
+	body?: Component;
 	stats?: [value: string, label: string][];
 	timeline?: { title: string; period: string; cards: { name: string; text: string; url?: string }[] }[];
 };
@@ -13,7 +17,8 @@ export type History = {
 export const history: Record<string, History> = {
 	'Pratama Indomitra': {
 		title: 'What I did in Pratama as a Researcher',
-		subtitle: "And how I collected 900+ IDX listed companies' quantitative and qualitative financial data over the past 10 years in 60 days."
+		subtitle: "And how I collected 900+ IDX listed companies' quantitative and qualitative financial data over the past 10 years in 60 days.",
+		body: Pratama
 	},
 	'Patali Coffee': {
 		title: 'What I did in Patali Coffee as a Software Engineer',
