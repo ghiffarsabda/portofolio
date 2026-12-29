@@ -388,7 +388,7 @@
 					{#each tool.uses ?? [] as use}<li>{use}</li>{/each}
 				</ul>
 				{#if tool.about}
-					<div class="about" in:fade={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade={{ duration: growth().duration * 0.1 }}>{tool.about}</div>
+					<div class="about" in:fade|global={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade|global={{ duration: growth().duration * 0.1 }}>{tool.about}</div>
 				{/if}
 			</div>
 		{/if}
