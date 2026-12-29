@@ -245,7 +245,7 @@
 					if (skipped) return observer.disconnect();
 					const seen = entries.filter((entry) => entry.isIntersecting).map(({ target }) => target as HTMLElement);
 					for (const section of seen) observer.unobserve(section);
-					await Promise.all(seen.map((section, i) => sleep(i * 150).then(() => fillSection(section))));
+					await Promise.all(seen.map((section, i) => sleep(i * 100).then(() => fillSection(section))));
 					done();
 				},
 				{ rootMargin: '0px 0px -40px' }
@@ -427,12 +427,10 @@
 			const agents = [...selection.querySelectorAll('.cursor')].map((el) => ({ el, ...offscreen() }));
 			const [selectBox, stackBox] = selection.querySelectorAll<HTMLElement>('.box');
 			await shrink(agents[0], selectBox);
-			await fillArea(agents, stackBox, stackList, 'h2, section > ul > li');
+			await Promise.all([fillArea(agents, stackBox, stackList, 'h2, section > ul > li'), fillSections()]);
 		}
 		stacked = true;
 		select = 'off';
-		await tick();
-		await fillSections();
 		haunt();
 	});
 </script>
@@ -565,7 +563,7 @@
 			{/if}
 		</div>
 
-		<div class="projects" class:busy={crews.length} bind:this={projectList} role="group" aria-label="Projects">
+		<div class="projects" class:busy={!settled} bind:this={projectList} role="group" aria-label="Projects">
 			{#each projects as { type, items }}
 				<section class:wide={type === 'Company work' || type === 'Ventures'} class:waiting={waiting(type)} data-name={type}>
 					<h2>{type}</h2>
@@ -1466,7 +1464,7 @@
 			pointer-events: none;
 		}
 
-		.stack:not(.stacked) + .projects {
+		.page:not(.raised) .projects {
 			visibility: hidden;
 		}
 
