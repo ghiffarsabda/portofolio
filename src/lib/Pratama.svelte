@@ -84,7 +84,7 @@
 	<strong>So we went to the companies' own websites</strong>
 	{#if !brief}<span class="line">900+ websites in 3 days</span>{/if}
 	<div class="tile">
-		<strong>Now I need a server, a cheap one</strong>
+		<strong>Now I need a cheap server</strong>
 		<div class="bill"><span>{brief ? `A laptop borrowed from IT` : `A laptop borrowed from IT, with Ubuntu and Tailscale`}</span><b>$0</b></div>
 		<div class="bill"><span>{brief ? `DeepSeek + Agent Browser` : `DeepSeek driving Agent Browser, with a skill.md on how to find the reports`}</span><b>$10</b></div>
 		<div class="bill"><span>Total</span><b>$10</b></div>
