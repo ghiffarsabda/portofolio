@@ -262,8 +262,8 @@
 			<section>
 				<h2>{type}</h2>
 				<ul>
-					{#each tools as { name, icon }}
-						<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{name}</li>
+					{#each tools as { name, color, icon }}
+						<li><svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{name}</li>
 					{/each}
 				</ul>
 			</section>
@@ -383,7 +383,6 @@
 	li svg {
 		width: 1.25em;
 		height: 1.25em;
-		fill: currentColor;
 	}
 
 	h1 {
