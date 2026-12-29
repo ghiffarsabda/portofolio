@@ -1139,14 +1139,20 @@
 			display: none;
 		}
 
-		.page {
+		/* Split view: the page, a gap and the story, centred together */
+		:global(body) {
 			--w: min(48rem, 84vw);
+			--between: 4rem;
+			--story: clamp(22rem, 100vw - 5rem - var(--w) - var(--between), 38rem);
+			--edge: max(2.5rem, (100vw - var(--w) - var(--between) - var(--story)) / 2);
+		}
+
+		.page {
 			transition: translate 0.5s cubic-bezier(0.3, 0, 0.1, 1);
 		}
 
-		/* To the left edge, or the middle of the left half when there's room */
 		.page.split {
-			translate: calc(max(2.5rem, (50vw - var(--w)) / 2) - (100vw - var(--w)) / 2);
+			translate: calc(var(--edge) - (100vw - var(--w)) / 2);
 		}
 
 		/* Reaches to the panel, so a mouse between the two still counts as on the company */
@@ -1160,15 +1166,15 @@
 			display: block;
 			position: fixed;
 			z-index: 2;
-			inset: 0 0 0 min(100vw - 27rem, max(50vw, 52.5rem));
+			/* 50% + 50vw: half the page's scrollbar off each side */
+			inset: 0 0 0 calc(50% + 50vw - var(--edge) - var(--story) - var(--between));
 			box-sizing: border-box;
 			overflow-y: auto;
 			overscroll-behavior: contain;
 			scrollbar-width: thin;
 			scrollbar-color: #444 transparent;
-			padding: clamp(2.5rem, 9vh, 5rem) 2.5rem 3rem;
-			background: #191919;
-			border-left: 1px solid #333;
+			padding: clamp(2.5rem, 9vh, 5rem) 0 3rem var(--between);
+			background: linear-gradient(90deg, transparent, #191919 var(--between)); /* fades what it covers on small screens */
 			font: 400 1.15rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace; /* no smaller than the shrunken subtitle */
 			translate: 100%;
 			visibility: hidden;
@@ -1182,7 +1188,7 @@
 		}
 
 		.panel .story {
-			max-width: 38rem;
+			width: var(--story);
 		}
 
 		.panel h3 {
