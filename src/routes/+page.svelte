@@ -612,6 +612,7 @@
 	.about {
 		grid-column: 1 / -1;
 		justify-self: end;
+		max-width: 30.5ch; /* three rows for a note of up to about 80 characters */
 		text-align: right;
 		font-size: 0.9em;
 		line-height: 1.45;
