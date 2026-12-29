@@ -42,6 +42,12 @@
 	let haunting = $state(false);
 	let ghost = $state<HTMLElement>();
 	let scare: (() => void) | undefined;
+	let haunted = false;
+	let projectList: HTMLElement;
+	let placed = $state<string[]>([]); // the sections under the stack that are filled
+	let crews = $state.raw<{ name: string; ready: (overlay: HTMLElement) => void }[]>([]); // the ones being filled
+	const settled = $derived(stacked && !crews.length);
+	const waiting = (name: string) => !skipped && !placed.includes(name);
 
 	const rand = (min: number, max: number) => min + Math.random() * (max - min);
 	const clamp = (v: number, max: number) => Math.min(Math.max(v, 8), max - 24);
@@ -51,10 +57,10 @@
 	const sleep = (ms: number) => live(wait(ms));
 	const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
-	/** A random point just outside the viewport. */
-	function offscreen() {
+	/** A random point just outside the viewport. Beside it, if a point below would make the page taller. */
+	function offscreen(beside = false) {
 		const [w, h] = [innerWidth, innerHeight];
-		return Math.random() < 0.5
+		return beside || Math.random() < 0.5
 			? { x: Math.random() < 0.5 ? -40 : w + 40, y: rand(0, h) }
 			: { x: rand(0, w), y: Math.random() < 0.5 ? -40 : h + 40 };
 	}
@@ -215,24 +221,52 @@
 		box.animate({ opacity: [1, 0] }, { duration: 60, fill: 'forwards' });
 	}
 
-	/** The same cursor marks out the stack area, then a small crew fills it in reading order. */
-	async function placeStack(agents: Agent[], box: HTMLElement) {
-		const items = measure([...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].reverse());
-		await drawBox(agents[0], box, stackList);
+	/** The first cursor marks out the area, then a small crew fills it in reading order. */
+	async function fillArea(agents: Agent[], box: HTMLElement, area: HTMLElement, contents: string, beside = false) {
+		const items = measure([...area.querySelectorAll<HTMLElement>(contents)].reverse());
+		await drawBox(agents[0], box, area);
 		await Promise.all(
 			agents.map(async (agent, i) => {
 				await sleep(i * 60);
 				let item: Item | undefined;
 				while ((item = items.pop())) await place(agent, item);
-				const exit = offscreen();
+				const exit = offscreen(beside);
 				await move(agent, exit.x, exit.y, 400);
 			})
 		);
 		await box.animate({ opacity: [1, 0] }, { duration: 60, fill: 'forwards' }).finished;
 	}
 
+	/** Every other section is filled the same way, once it's in view. Resolves when the first ones are. */
+	const fillSections = () =>
+		new Promise<void>((done) => {
+			const observer = new IntersectionObserver(
+				async (entries) => {
+					if (skipped) return observer.disconnect();
+					const seen = entries.filter((entry) => entry.isIntersecting).map(({ target }) => target as HTMLElement);
+					for (const section of seen) observer.unobserve(section);
+					await Promise.all(seen.map((section, i) => sleep(i * 150).then(() => fillSection(section))));
+					done();
+				},
+				{ rootMargin: '0px 0px -40px' }
+			);
+			for (const section of projectList.children) observer.observe(section);
+		});
+
+	async function fillSection(section: HTMLElement) {
+		const name = section.dataset.name!;
+		const overlay = await live(new Promise<HTMLElement>((ready) => (crews = [...crews, { name, ready }])));
+		overlay.style.top = `${scrollY}px`; // from here on it scrolls along with the page
+		const agents = [...overlay.querySelectorAll('.cursor')].map((el) => ({ el, ...offscreen(true) }));
+		await fillArea(agents, overlay.querySelector<HTMLElement>('.box')!, section, ':scope > :is(h2, summary), :scope > ul > li', true);
+		placed.push(name);
+		crews = crews.filter((crew) => crew.name !== name);
+	}
+
 	/** A lone cursor comes back to try two random cards, then runs away. Visitors scare it off early. */
 	async function haunt() {
+		if (haunted) return;
+		haunted = true;
 		const scared = new Promise<never>((_, reject) => (scare = reject));
 		const step = <T,>(promise: Promise<T>) => Promise.race([promise, scared]);
 		let agent: Agent | undefined;
@@ -345,14 +379,14 @@
 			expanded = undefined;
 			show();
 		}
-		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
+		if (settled || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === ' ') e.preventDefault(); // don't scroll
 		skip();
 	}
 
 	/** So does a tap, which then does nothing else. A swipe isn't cancelable, and just scrolls. */
 	function ontouchend(e: TouchEvent) {
-		if (stacked || !e.cancelable) return;
+		if (settled || !e.cancelable) return;
 		e.preventDefault();
 		skip();
 	}
@@ -366,6 +400,7 @@
 		phase = 'done';
 		small = raised = stacked = true;
 		select = 'off';
+		crews = [];
 		haunt();
 	}
 
@@ -392,10 +427,12 @@
 			const agents = [...selection.querySelectorAll('.cursor')].map((el) => ({ el, ...offscreen() }));
 			const [selectBox, stackBox] = selection.querySelectorAll<HTMLElement>('.box');
 			await shrink(agents[0], selectBox);
-			await placeStack(agents, stackBox);
+			await fillArea(agents, stackBox, stackList, 'h2, section > ul > li');
 		}
 		stacked = true;
 		select = 'off';
+		await tick();
+		await fillSections();
 		haunt();
 	});
 </script>
@@ -403,7 +440,7 @@
 <svelte:window
 	{onkeydown}
 	{ontouchend}
-	onclick={() => !stacked && matchMedia('(max-width: 55.99rem)').matches && skip()}
+	onclick={() => !settled && matchMedia('(max-width: 55.99rem)').matches && skip()}
 	onwheel={() => scare?.()}
 	onpointerdown={(e) => {
 		scare?.();
@@ -528,9 +565,9 @@
 			{/if}
 		</div>
 
-		<div class="projects" role="group" aria-label="Projects">
+		<div class="projects" class:busy={crews.length} bind:this={projectList} role="group" aria-label="Projects">
 			{#each projects as { type, items }}
-				<section class:wide={type === 'Company work' || type === 'Ventures'}>
+				<section class:wide={type === 'Company work' || type === 'Ventures'} class:waiting={waiting(type)} data-name={type}>
 					<h2>{type}</h2>
 					<ul>
 						{#each items as { name, about, url, live, period, place, jobs }}
@@ -585,7 +622,7 @@
 					</ul>
 				</section>
 			{/each}
-			<details>
+			<details class:waiting={waiting('Archive')} data-name="Archive">
 				<summary>Archive <small>{archive.length} older projects</small></summary>
 				<ul>
 					{#each archive as { name, tools, client, url }}
@@ -633,6 +670,15 @@
 		{/each}
 	</div>
 {/if}
+
+{#each crews as { name, ready } (name)}
+	<div class="overlay along" style:--accent={ACCENT} aria-hidden="true" {@attach ready}>
+		<div class="box"><i>{name} area</i></div>
+		{#each { length: 4 }}
+			{@render cursor()}
+		{/each}
+	</div>
+{/each}
 
 {#if haunting}
 	<div class="overlay" bind:this={ghost} style:--accent={ACCENT} aria-hidden="true">{@render cursor()}</div>
@@ -1424,6 +1470,16 @@
 			visibility: hidden;
 		}
 
+		.waiting > :is(h2, summary),
+		.waiting > ul > li {
+			opacity: 0;
+		}
+
+		/* Opening a company would move what's being placed */
+		.busy {
+			pointer-events: none;
+		}
+
 		/* The intro is drawn over fixed positions */
 		:global(html:has(.stack:not(.stacked))) {
 			overflow: hidden;
@@ -1490,6 +1546,18 @@
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;
+	}
+
+	.along {
+		position: absolute;
+		inset: 0 0 auto;
+		height: 100vh;
+		overflow: clip visible;
+	}
+
+	/* All of it turns orange while it's carried */
+	.projects :global([style*='color'] *) {
+		color: inherit !important;
 	}
 
 	.tiles {
