@@ -611,6 +611,8 @@
 
 	.about {
 		grid-column: 1 / -1;
+		justify-self: end;
+		text-align: right;
 		font-size: 0.9em;
 		line-height: 1.45;
 		color: #b5b5b5;
