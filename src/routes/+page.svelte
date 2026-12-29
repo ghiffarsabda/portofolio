@@ -16,6 +16,8 @@
 	let phase = $state<'idle' | 'playing' | 'done'>('idle');
 	let select = $state<'off' | 'dragging' | 'selected'>('off');
 	let small = $state(false);
+	let raised = $state(false);
+	let page: HTMLElement;
 	let stacked = $state(false);
 	let skipped = $state(false);
 	let opened = $state(''); // clicked
@@ -178,7 +180,21 @@
 		Object.assign(box.style, to);
 		box.animate([from, to], timing);
 		await move(agent, agent.x - dx, agent.y - dy, timing.duration);
-		await sleep(250);
+		await sleep(150);
+
+		// Then grab the middle and drag it all up to the top of the page
+		const r = box.getBoundingClientRect();
+		await move(agent, r.left + r.width / 2, r.top + r.height / 2, 250);
+		const before = page.getBoundingClientRect().top;
+		raised = true;
+		await tick();
+		const lift = before - page.getBoundingClientRect().top;
+		const drag = { duration: 600, easing: EASE };
+		page.animate({ translate: [`0 ${lift}px`, '0 0'] }, drag);
+		box.style.top = `${r.top - lift}px`;
+		box.animate({ top: [`${r.top}px`, box.style.top] }, drag);
+		await move(agent, agent.x, agent.y - lift, drag.duration);
+		await sleep(150);
 
 		box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' });
 	}
@@ -206,14 +222,14 @@
 		skipped = true;
 		for (const animation of document.getAnimations()) animation.finish();
 		phase = 'done';
-		small = stacked = true;
+		small = raised = stacked = true;
 		select = 'off';
 	}
 
 	onMount(async () => {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			phase = 'done';
-			small = stacked = true;
+			small = raised = stacked = true;
 			return;
 		}
 		try {
@@ -242,7 +258,7 @@
 
 <svelte:window onkeydown={skip} />
 
-<div class="page">
+<div class="page" class:raised bind:this={page}>
 	<main bind:this={main} class:done={phase === 'done'} class:small style:--accent={ACCENT}>
 		<h1 bind:this={heading}>
 			<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
@@ -331,6 +347,8 @@
 
 	.page {
 		position: relative;
+		align-self: start;
+		margin-top: clamp(2.5rem, 9vh, 5rem);
 		width: min(48rem, 84vw);
 		color: #fff;
 		--small: 0.6;
@@ -505,6 +523,12 @@
 
 		.stack:not(.stacked) {
 			pointer-events: none;
+		}
+
+		/* Centred until the cursor drags it up */
+		.page:not(.raised) {
+			align-self: center;
+			margin-top: 0;
 		}
 
 		/* Full size until the cursor shrinks it */
