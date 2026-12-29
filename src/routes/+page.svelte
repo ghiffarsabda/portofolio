@@ -611,9 +611,7 @@
 
 	.about {
 		grid-column: 1 / -1;
-		justify-self: end;
 		max-width: 30.5ch; /* three rows for a note of up to about 80 characters */
-		text-align: right;
 		font-size: 0.9em;
 		line-height: 1.45;
 		color: #b5b5b5;
@@ -622,7 +620,7 @@
 
 	@media (min-width: 56rem) {
 		.detail {
-			grid-template: 'logo name uses about' auto / auto auto auto 1fr;
+			grid-template: 'logo name uses about' auto / auto auto minmax(0, 1fr) minmax(0, 1fr);
 			column-gap: 0.9rem;
 		}
 
@@ -647,7 +645,6 @@
 
 		.about {
 			grid-column: about;
-			margin-left: 1.25rem;
 		}
 	}
 
