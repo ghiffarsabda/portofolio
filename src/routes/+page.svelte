@@ -616,6 +616,7 @@
 		line-height: 1.45;
 		color: #b5b5b5;
 		text-wrap: balance;
+		white-space: pre-line; /* short notes bring their own line breaks */
 	}
 
 	/* The narrowest phones, where the stack has only two columns */
@@ -657,6 +658,7 @@
 
 		.about {
 			grid-column: about;
+			width: 30.5ch; /* so every note starts at the same spot */
 		}
 	}
 
