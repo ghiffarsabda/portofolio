@@ -427,8 +427,6 @@
 						])}
 					>
 						<rect class="sheet" x={x - 40} y="80" width="80" height="100" rx="3" />
-						<rect class="pdf" x={x - 44} y="85" width="22" height="12" rx="1.5" />
-						<text class="mid tag" x={x - 33} y="94">PDF</text>
 						<rect class="photo" x={x - 18} y="88" width="36" height="40" />
 						<circle class="person" cx={x} cy="102" r="7" />
 						<path class="person" d="M{x - 13} 128c0-20 26-20 26 0z" />
@@ -716,12 +714,6 @@
 
 	.printed {
 		fill: #191919;
-		font-weight: 700;
-	}
-
-	.agents .tag {
-		fill: #fff;
-		font-size: 9px;
 		font-weight: 700;
 	}
 
