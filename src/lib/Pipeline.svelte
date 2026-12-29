@@ -38,6 +38,17 @@
 			{ opacity: 0 }
 		]);
 
+	/** Fades in, and leaves to the right */
+	const swoosh = (duration: number, from: number, to: number) =>
+		loop(duration, [
+			{ opacity: 0, transform: 'none' },
+			{ opacity: 0, offset: from },
+			{ opacity: 1, offset: from + 0.04 },
+			{ transform: 'none', offset: to, easing: 'ease-in' },
+			{ transform: 'translateX(330px)', offset: to + 0.03 },
+			{ opacity: 1, transform: 'translateX(330px)' }
+		]);
+
 	/** Turns orange */
 	const light = (duration: number, from: number) =>
 		loop(duration, [{ fill: '#555' }, { fill: '#555', offset: from }, { fill: '#ff4800', offset: from + 0.03 }, { fill: '#ff4800' }]);
@@ -328,7 +339,7 @@
 	<li class="tile">
 		<strong>AI agents</strong>Turn the question into a search, then only read the chunks that matter. Saved us billions of tokens.
 		<svg class="scene agents" viewBox="0 0 300 194" aria-hidden="true" {@attach inView}>
-			<!-- The question in the middle, then up for the query, then both up for the chunks -->
+			<!-- The question in the middle, then up for the query, then both up for the chunks, and back -->
 			<g
 				{@attach loop(AGENT, [
 					{ transform: 'translateY(80px)' },
@@ -336,24 +347,24 @@
 					{ transform: 'translateY(61px)', offset: 0.09 },
 					{ transform: 'translateY(61px)', offset: 0.158, easing: EASE },
 					{ transform: 'none', offset: 0.195 },
-					{ transform: 'none' }
+					{ transform: 'none', offset: 0.97, easing: EASE },
+					{ transform: 'translateY(80px)' }
 				])}
 			>
-				<g {@attach show(AGENT, 0, 0.95)}>
-					<g
-						{@attach loop(AGENT, [
-							{ transform: 'translateX(38px)' },
-							{ transform: 'translateX(38px)', offset: 0.06, easing: EASE },
-							{ transform: 'none', offset: 0.09 },
-							{ transform: 'none' }
-						])}
-					>
-						<rect class="box" x="6" y="2" width="212" height="30" rx="15" />
-						<text class="mid" x="112" y="21">How old is the board?</text>
-					</g>
+				<g
+					{@attach loop(AGENT, [
+						{ transform: 'translateX(38px)' },
+						{ transform: 'translateX(38px)', offset: 0.06, easing: EASE },
+						{ transform: 'none', offset: 0.09 },
+						{ transform: 'none', offset: 0.97, easing: EASE },
+						{ transform: 'translateX(38px)' }
+					])}
+				>
+					<rect class="box" x="6" y="2" width="212" height="30" rx="15" />
+					<text class="mid" x="112" y="21">How old is the board?</text>
 				</g>
-				<path class="pointer gray" d="M17 36v19h9m-3.5-3.5 3.5 3.5-3.5 3.5" {@attach show(AGENT, 0.083, 0.95)} />
-				<g {@attach show(AGENT, 0.083, 0.95)}>
+				<g {@attach swoosh(AGENT, 0.083, 0.945)}>
+					<path class="pointer gray" d="M17 36v19h9m-3.5-3.5 3.5 3.5-3.5 3.5" />
 					<rect class="code" x="30" y="40" width="264" height="30" rx="15" />
 					<text
 						class="query mid"
@@ -458,7 +469,7 @@
 					</g>
 				{/each}
 				<!-- And the answer, typed out -->
-				<g {@attach show(AGENT, 0.715, 0.95)}>
+				<g {@attach swoosh(AGENT, 0.715, 0.93)}>
 					<image href={deepseek} x="72" y="122" width="22" height="16" />
 					<text
 						class="answer"
@@ -738,6 +749,11 @@
 	.printed {
 		fill: #191919;
 		font-weight: 700;
+	}
+
+	.agents {
+		overflow: visible;
+		clip-path: inset(0 round 0.75rem); /* things leave past the edge of the card */
 	}
 
 	.agents .row {
