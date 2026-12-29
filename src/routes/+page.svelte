@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { cubicInOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fade } from 'svelte/transition';
 	// Canva SVG export, trimmed to the lettering
 	import name from '#lib/assets/name.svg?raw';
 	import { tiles, VIEW_BOX } from '#lib/name-tiles.ts';
 	import { barChart, coinStacks, flowerPop } from '#lib/pixel-effects.ts';
-	import { stack } from '#lib/stack.ts';
+	import { stack, type Tool } from '#lib/stack.ts';
 
 	type Agent = { el: Element; x: number; y: number };
 	type Box = HTMLElement | SVGElement;
@@ -20,8 +23,7 @@
 	let page: HTMLElement;
 	let stacked = $state(false);
 	let skipped = $state(false);
-	let opened = $state(''); // clicked
-	let hovered = $state(''); // under a mouse, not a finger
+	let expanded = $state.raw<{ tool: Tool; from: Element }>(); // the tool filling the stack area
 	let stackList: HTMLElement;
 	let main: HTMLElement;
 	let selection = $state<HTMLElement>();
@@ -215,8 +217,21 @@
 		await box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' }).finished;
 	}
 
+	/** Grows an element out of its small version in the list, and back into it. */
+	function grow(node: Element, from: Element) {
+		const [a, b] = [from.getBoundingClientRect(), node.getBoundingClientRect()];
+		const [x, y, scale] = [a.left - b.left, a.top - b.top, a.height / b.height];
+		return {
+			duration: prefersReducedMotion.current ? 0 : 320,
+			easing: cubicInOut,
+			css: (t: number, u: number) =>
+				`transform-origin: 0 0; transform: translate(${x * u}px, ${y * u}px) scale(${scale + (1 - scale) * t})`
+		};
+	}
+
 	/** Any key jumps to the finished page; browser shortcuts still work as usual. */
 	function skip(e: KeyboardEvent) {
+		if (e.key === 'Escape') expanded = undefined;
 		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === ' ') e.preventDefault(); // don't scroll
 		skipped = true;
@@ -256,7 +271,14 @@
 	});
 </script>
 
-<svelte:window onkeydown={skip} />
+<svelte:window
+	onkeydown={skip}
+	onpointerdown={(e) => !stackList.contains(e.target as Node) && (expanded = undefined)}
+/>
+
+{#snippet logo({ color, icon, more }: Tool)}
+	<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>
+{/snippet}
 
 <div class="page" class:raised bind:this={page}>
 	<main bind:this={main} class:done={phase === 'done'} class:small style:--accent={ACCENT}>
@@ -275,34 +297,52 @@
 			<span><b>cheap</b>.{#if !skipped}<canvas class="coins" aria-hidden="true"></canvas>{/if}</span>
 		</p>
 	</main>
-	<div class="stack" class:stacked bind:this={stackList}>
+	<!-- With a mouse, a tool expands on hover and collapses once the mouse leaves the whole area -->
+	<div
+		class="stack"
+		class:stacked
+		class:expanded
+		bind:this={stackList}
+		role="group"
+		aria-label="Tech stack"
+		onpointerleave={(e) => e.pointerType === 'mouse' && (expanded = undefined)}
+	>
 		{#each stack as { type, tools }}
 			<section>
 				<h2>{type}</h2>
 				<ul class:three={tools.length > 2}>
-					{#each tools as { name, color, icon, more, uses }}
-						{#snippet label()}
-							<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>{name}
-						{/snippet}
-						{#if uses}
-							{@const open = opened === name || hovered === name}
-							<li
-								class:open
-								onpointerenter={(e) => e.pointerType === 'mouse' && (hovered = name)}
-								onpointerleave={() => (hovered = '')}
-							>
-								<button class="tool" aria-expanded={open} onclick={() => (opened = opened === name ? '' : name)}>
-									{@render label()}<span class="sign" aria-hidden="true"></span>
+					{#each tools as tool}
+						<li>
+							{#if tool.uses}
+								<button
+									class="tool"
+									aria-expanded={expanded?.tool === tool}
+									onpointerenter={(e) => e.pointerType === 'mouse' && (expanded = { tool, from: e.currentTarget })}
+									onclick={(e) => (expanded = expanded?.tool === tool ? undefined : { tool, from: e.currentTarget })}
+								>
+									{@render logo(tool)}<span>{tool.name}</span><span class="sign" aria-hidden="true">+</span>
 								</button>
-								<div class="uses"><ul>{#each uses as use}<li>{use}</li>{/each}</ul></div>
-							</li>
-						{:else}
-							<li><div class="tool">{@render label()}</div></li>
-						{/if}
+							{:else}
+								<div class="tool">{@render logo(tool)}<span>{tool.name}</span></div>
+							{/if}
+						</li>
 					{/each}
 				</ul>
 			</section>
 		{/each}
+		{#if expanded}
+			{#key expanded.tool}
+				{@const { tool, from } = expanded}
+				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape and the tool's button close it too) -->
+				<div class="detail" onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (expanded = undefined)}>
+					<div class="big-logo" transition:grow={from.children[0]}>{@render logo(tool)}</div>
+					<strong transition:grow={from.children[1]}>{tool.name}</strong>
+					<ul transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}>
+						{#each tool.uses ?? [] as use}<li>{use}</li>{/each}
+					</ul>
+				</div>
+			{/key}
+		{/if}
 	</div>
 </div>
 
@@ -384,7 +424,6 @@
 		/* text size of the groups with two tools and with three */
 		--two: 1;
 		--three: 0.9;
-		--uses: 0.9;
 		--row-gap: 0.3rem;
 	}
 
@@ -400,7 +439,6 @@
 			column-gap: 2rem;
 			--two: 1.08;
 			--three: 0.88;
-			--uses: 0.85;
 			--row-gap: 0.35rem;
 		}
 	}
@@ -467,46 +505,71 @@
 		opacity: 0.5;
 	}
 
-	.sign::before {
-		content: '+';
+	.stack section {
+		transition: opacity 0.25s;
 	}
 
-	.uses {
+	.stack.expanded section {
+		opacity: 0;
+	}
+
+	/* Fills the stack area: logo and name on the left, what I use on the right */
+	.detail {
+		position: absolute;
+		inset: 0;
 		display: grid;
-		grid-template-rows: 0fr;
-		visibility: hidden;
-		padding-left: calc(var(--logo) + 0.55em); /* lines up with the tool's name */
-		contain: inline-size; /* long names don't widen the column */
-		transition: 0.25s ease;
-		transition-property: grid-template-rows, visibility;
+		grid-template: 'logo uses' auto 'name uses' auto / auto 1fr;
+		align-content: center;
+		align-items: center;
+		justify-items: start;
+		gap: 0.6rem 2rem;
 	}
 
-	.stack .uses ul {
-		min-height: 0;
-		overflow-x: visible;
-		overflow-y: clip;
-		gap: 0.3rem;
-		font-size: calc(1em * var(--uses) / var(--size)); /* same size in every group */
-		white-space: nowrap;
-		color: rgb(255 255 255 / 0.65);
+	.big-logo {
+		grid-area: logo;
+		align-self: end;
+		width: 4.5rem;
+		height: 4.5rem;
 	}
 
-	.uses li:first-child {
-		margin-top: 0.5rem;
+	.big-logo svg {
+		display: block;
 	}
 
-	.open .uses {
-		grid-template-rows: 1fr;
-		visibility: visible;
+	.detail strong {
+		grid-area: name;
+		align-self: start;
+		font-size: 1.3em;
 	}
 
-	.open .sign::before {
-		content: '−';
+	.stack .detail ul {
+		grid-area: uses;
+		gap: 0.35rem 2.25rem;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.uses {
-			transition: none;
+	@media (min-width: 56rem) {
+		.detail {
+			grid-template: 'logo name uses' auto / auto auto 1fr;
+			column-gap: 1.25rem;
+		}
+
+		.big-logo {
+			align-self: center;
+			width: 5.5rem;
+			height: 5.5rem;
+		}
+
+		.detail strong {
+			align-self: center;
+			font-size: 1.8em;
+		}
+
+		.stack .detail ul {
+			grid-template-rows: repeat(3, auto);
+			grid-auto-flow: column;
+			justify-content: start;
+			margin-left: 1.5rem;
+			font-size: 1.05em;
 		}
 	}
 

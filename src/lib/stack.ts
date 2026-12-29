@@ -1,5 +1,5 @@
 // Logos from Simple Icons (CC0), 24 x 24, in brand colors (black ones in white, to show on the dark page)
-type Tool = { name: string; color: string; icon: string; more?: [color: string, icon: string][]; uses?: string[] };
+export type Tool = { name: string; color: string; icon: string; more?: [color: string, icon: string][]; uses?: string[] };
 
 export const stack: { type: string; tools: Tool[] }[] = [
 	{
