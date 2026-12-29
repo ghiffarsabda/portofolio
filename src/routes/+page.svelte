@@ -1174,7 +1174,7 @@
 			scrollbar-width: thin;
 			scrollbar-color: #444 transparent;
 			padding: clamp(2.5rem, 9vh, 5rem) 0 3rem var(--between);
-			background: linear-gradient(90deg, transparent, #191919 var(--between)); /* fades what it covers on small screens */
+			background: linear-gradient(90deg, transparent var(--between), #191919 0);
 			font: 400 1.15rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace; /* no smaller than the shrunken subtitle */
 			translate: 100%;
 			visibility: hidden;
@@ -1193,6 +1193,13 @@
 
 		.panel h3 {
 			font-size: 1.9rem;
+		}
+	}
+
+	/* No room for both: fade the page out under the panel. Not on wider screens, where the fade shows as a darker strip */
+	@media (56rem <= width < 79rem) {
+		.panel {
+			background: linear-gradient(90deg, transparent, #191919 var(--between));
 		}
 	}
 
