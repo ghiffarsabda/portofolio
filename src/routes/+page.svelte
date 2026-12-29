@@ -6,6 +6,7 @@
 	import { barChart, coinStacks, flowerPop } from '#lib/pixel-effects.ts';
 	import { CARD_DURATION, cardEase, shove } from '#lib/shove.ts';
 	import { archive } from '#lib/archive.ts';
+	import { history, type History } from '#lib/history.ts';
 	import { projects } from '#lib/projects.ts';
 	import { stack, type Tool } from '#lib/stack.ts';
 	import { swarmCanvas } from '#lib/swarm-canvas.ts';
@@ -27,7 +28,9 @@
 	let stacked = $state(false);
 	let skipped = $state(false);
 	let next: (() => void) | undefined;
-	let company = $state<string>(); // whose timeline is showing
+	let company = $state<string>(); // whose timeline and history are showing
+	let shown = $state<string>(); // the history in the panel, kept while it slides out
+	let hovering: ReturnType<typeof setTimeout> | undefined;
 	let expanded = $state.raw<{ tool: Tool; from: Element }>(); // the tool filling the stack area
 	let stackList: HTMLElement;
 	let main: HTMLElement;
@@ -320,10 +323,25 @@
 		};
 	}
 
+	function show(name?: string) {
+		clearTimeout(hovering);
+		company = name;
+		if (name) shown = name;
+	}
+
+	/** Waits a little: the page slides away under the mouse, which also needs time to reach the panel. */
+	function hover(name?: string) {
+		clearTimeout(hovering);
+		hovering = setTimeout(() => show(name), name ? 120 : 400);
+	}
+
 	/** Any key jumps to the finished page; browser shortcuts still work as usual. */
 	function skip(e: KeyboardEvent) {
 		scare?.();
-		if (e.key === 'Escape') expanded = company = undefined;
+		if (e.key === 'Escape') {
+			expanded = undefined;
+			show();
+		}
 		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === ' ') e.preventDefault(); // don't scroll
 		skipped = true;
@@ -372,12 +390,37 @@
 	onpointerdown={(e) => {
 		scare?.();
 		if (!stackList.contains(e.target as Node)) expanded = undefined;
-		if (!(e.target as Element).closest('.company')) company = undefined;
+		if (!(e.target as Element).closest('.company, .panel')) show();
 	}}
 />
 
 {#snippet logo({ color, icon, more }: Tool)}
 	<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>
+{/snippet}
+
+{#snippet story({ title, subtitle, stats, timeline }: History)}
+	<div class="story">
+		<h3>{title}</h3>
+		<div class="lead">{subtitle}</div>
+		{#if stats}
+			<div class="stats">
+				{#each stats as [value, label]}
+					<div class="tile"><strong>{value}</strong>{label}</div>
+				{/each}
+			</div>
+		{/if}
+		{#each timeline ?? [] as { title, period, cards }}
+			<div class="chapter">
+				<strong>{title}</strong>
+				<span class="line">{period}</span>
+				{#each cards as { name, text, url }}
+					<svelte:element this={url ? 'a' : 'div'} class="tile" href={url} target={url && '_blank'} rel={url && 'noopener'}>
+						<strong>{name}{#if url}<span class="sign" aria-hidden="true">↗</span>{/if}</strong>{text}
+					</svelte:element>
+				{/each}
+			</div>
+		{/each}
+	</div>
 {/snippet}
 
 {#snippet cursor()}
@@ -386,7 +429,7 @@
 	</svg>
 {/snippet}
 
-<div class="page" class:raised bind:this={page} style:--accent={ACCENT}>
+<div class="page" class:raised class:split={company} bind:this={page} style:--accent={ACCENT}>
 	<main bind:this={main} class:done={phase === 'done'} class:small>
 		<h1 bind:this={heading}>
 			<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
@@ -472,13 +515,13 @@
 									onpointerenter={(e) => {
 										if (e.pointerType !== 'mouse') return;
 										scare?.();
-										company = name;
+										hover(name);
 									}}
-									onpointerleave={(e) => e.pointerType === 'mouse' && (company = undefined)}
+									onpointerleave={(e) => e.pointerType === 'mouse' && hover()}
 								>
 									<button
 										aria-expanded={company === name}
-										onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (company = company === name ? undefined : name)}
+										onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && show(company === name ? undefined : name)}
 									>
 										<span>
 											<b>{name}</b><span class="sign" aria-hidden="true">{company === name ? '–' : '+'}</span>
@@ -490,7 +533,10 @@
 										</small>
 									</button>
 									<div class="timeline" class:open={company === name}>
-										<ol>
+										<div class="fold">
+											<!-- No room for a split view on phones -->
+											<div class="inline">{@render story(history[name])}</div>
+											<ol class:told={history[name].timeline}>
 											{#each jobs as job}
 												<li>
 													<b>{job.title}</b>
@@ -498,7 +544,8 @@
 													{#each job.done as done}<div>{done}</div>{/each}
 												</li>
 											{/each}
-										</ol>
+											</ol>
+										</div>
 									</div>
 								</li>
 							{:else}
@@ -523,6 +570,19 @@
 		</div>
 	</div>
 </div>
+
+<aside
+	class="panel"
+	class:open={company}
+	style:--accent={ACCENT}
+	aria-label="Work history"
+	onpointerenter={(e) => e.pointerType === 'mouse' && company && hover(company)}
+	onpointerleave={(e) => e.pointerType === 'mouse' && hover()}
+>
+	{#key shown}
+		{#if shown}<div in:fade={{ duration: 250 }}>{@render story(history[shown])}</div>{/if}
+	{/key}
+</aside>
 
 {#if phase === 'playing'}
 	<div class="overlay" bind:this={overlay} style:--accent={ACCENT} aria-hidden="true">
@@ -942,9 +1002,12 @@
 		visibility: visible;
 	}
 
-	.company ol {
+	.fold {
 		min-height: 0;
 		overflow: hidden;
+	}
+
+	.company ol {
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -958,6 +1021,176 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.timeline {
+			transition: none;
+		}
+	}
+
+	.panel {
+		display: none;
+	}
+
+	.fold .story {
+		padding-top: 0.9rem;
+	}
+
+	.story h3 {
+		margin: 0 0 0.6rem;
+		color: #fff;
+		font-size: 1.15em;
+		line-height: 1.3;
+		text-wrap: balance;
+	}
+
+	.story .lead,
+	.story .tile,
+	.story .chapter {
+		color: #a3a3a3;
+	}
+
+	.story strong {
+		display: block;
+		color: #fff;
+	}
+
+	.stats {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.6rem;
+		margin-top: 1.5rem;
+	}
+
+	.tile {
+		display: block;
+		padding: 0.9rem 1.1rem;
+		background: #2a2a2a;
+		border-radius: 1.25rem;
+		corner-shape: squircle;
+	}
+
+	.story .sign {
+		margin-left: 0.4em;
+	}
+
+	.stats strong {
+		font-size: 1.6em;
+	}
+
+	.projects .story a.tile {
+		font-weight: 400;
+	}
+
+	.story a.tile {
+		text-decoration: none;
+	}
+
+	.story a.tile:hover {
+		background: #333;
+	}
+
+	/* Each job is a dot; its cards hang off the line down to the next one */
+	.chapter {
+		position: relative;
+		display: grid;
+		gap: 0.6rem;
+		margin-top: 1.75rem;
+		padding-left: 1.4rem;
+	}
+
+	.chapter .line {
+		margin-top: -0.6rem;
+		font-size: 0.8em;
+	}
+
+	.chapter::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 0.45em;
+		width: 0.5rem;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+
+	.chapter::after {
+		content: '';
+		position: absolute;
+		left: calc(0.25rem - 0.5px);
+		top: 1.3em;
+		bottom: -1.95rem;
+		width: 1px;
+		background: #555;
+	}
+
+	.chapter:last-child::after {
+		bottom: 0;
+	}
+
+	@media (max-width: 55.99rem) {
+		.told {
+			display: none !important; /* the story has the same timeline, in full */
+		}
+	}
+
+	@media (min-width: 56rem) {
+		.inline {
+			display: none;
+		}
+
+		.page {
+			--w: min(48rem, 84vw);
+			transition: translate 0.5s cubic-bezier(0.3, 0, 0.1, 1);
+		}
+
+		/* To the left edge, or the middle of the left half when there's room */
+		.page.split {
+			translate: calc(max(2.5rem, (50vw - var(--w)) / 2) - (100vw - var(--w)) / 2);
+		}
+
+		/* Reaches to the panel, so a mouse between the two still counts as on the company */
+		.split .company::after {
+			content: '';
+			position: absolute;
+			inset: 0 -50vw 0 100%;
+		}
+
+		.panel {
+			display: block;
+			position: fixed;
+			z-index: 2;
+			inset: 0 0 0 min(100vw - 27rem, max(50vw, 52.5rem));
+			box-sizing: border-box;
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
+			scrollbar-color: #444 transparent;
+			padding: clamp(2.5rem, 9vh, 5rem) 2.5rem 3rem;
+			background: #191919;
+			border-left: 1px solid #333;
+			font: 400 0.85rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace;
+			translate: 100%;
+			visibility: hidden;
+			transition: 0.5s cubic-bezier(0.3, 0, 0.1, 1);
+			transition-property: translate, visibility;
+		}
+
+		.panel.open {
+			translate: none;
+			visibility: visible;
+		}
+
+		.panel .story {
+			max-width: 38rem;
+		}
+
+		.panel h3 {
+			font-size: 1.6rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.page,
+		.panel {
 			transition: none;
 		}
 	}

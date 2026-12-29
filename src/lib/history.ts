@@ -1,0 +1,57 @@
+import { archive } from '#lib/archive.ts';
+
+const writeUp = (name: string) => archive.find((project) => project.name === name)?.url;
+
+export type History = {
+	title: string;
+	subtitle: string;
+	stats?: [value: string, label: string][];
+	timeline?: { title: string; period: string; cards: { name: string; text: string; url?: string }[] }[];
+};
+
+/** What the split view shows for each company, by its name in projects.ts. */
+export const history: Record<string, History> = {
+	'Pratama Indomitra': {
+		title: 'What I did in Pratama as a Researcher',
+		subtitle: "And how I collected 900+ IDX listed companies' quantitative and qualitative financial data over the past 10 years in 60 days."
+	},
+	'Patali Coffee': {
+		title: 'What I did in Patali Coffee as a Software Engineer',
+		subtitle: 'And how I built a custom stock management system around their already-existing POS system (ESB POS).'
+	},
+	Docilworks: {
+		title: 'What I did in Docilworks as a Whole',
+		subtitle: 'See how I progressed on Docilworks from a small e-commerce dropshipping company to one of the biggest motorpart production brands in Indonesia within 3 years.',
+		stats: [
+			['3 years', 'from operations to Head of IT'],
+			['2x', 'monthly revenue in 8 months'],
+			['25+', 'people led'],
+			['<5%', 'stock forecast error, every month']
+		],
+		timeline: [
+			{
+				title: 'Head of IT',
+				period: 'Aug 2024–Jul 2025',
+				cards: [
+					{ name: 'Manufacturing app', text: 'Raw materials to finished goods, with stock levels and audits.', url: writeUp('Manufacturing Process App') },
+					{ name: 'Warehouse apps', text: 'Stock in, stock out and audits for staff, reports for managers.', url: writeUp('Warehouse App for Managers') },
+					{ name: 'HR app', text: 'Employee data, attendance and overtime.', url: writeUp('HR & Attendance App') },
+					{ name: 'Inventory forecast', text: 'No more overstocking or running out.' }
+				]
+			},
+			{
+				title: 'General Manager',
+				period: 'Aug 2023–Aug 2024',
+				cards: [
+					{ name: 'Growth', text: 'Doubled monthly revenue with a team of 15+.' },
+					{ name: 'SOPs', text: 'Rebuilt how every department works, in writing.' }
+				]
+			},
+			{
+				title: 'General Operations',
+				period: 'Jul 2022–Aug 2023',
+				cards: [{ name: 'Every kind of work', text: 'Rotated across departments, did the work by hand, and fixed what was slow.' }]
+			}
+		]
+	}
+};

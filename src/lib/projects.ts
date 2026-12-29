@@ -37,7 +37,7 @@ export const projects: { type: string; items: Project[] }[] = [
 				name: 'Docilworks',
 				period: 'Jul 2022–Jul 2025',
 				about: 'Head of IT',
-				place: 'Bandung · Manufacturing & e-commerce',
+				place: 'Bandung · Motorpart manufacturing',
 				jobs: [
 					{ title: 'Head of IT', period: 'Aug 2024–Jul 2025', done: ['Led 25+ people', 'Shipped 10+ internal apps, from inventory to HR', 'Kept stock forecasts under 5% error every month'] },
 					{ title: 'General Manager', period: 'Aug 2023–Aug 2024', done: ['Led 15+ people across 8 departments', 'Doubled monthly revenue in 8 months'] },
