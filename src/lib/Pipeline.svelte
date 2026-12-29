@@ -326,14 +326,14 @@
 	</li>
 	<li class="tile">
 		<strong>AI agents</strong>Turn the question into a search, then only read the chunks that matter. Saved us billions of tokens.
-		<svg class="scene agents" viewBox="0 0 300 200" aria-hidden="true" {@attach inView}>
+		<svg class="scene agents" viewBox="0 0 300 194" aria-hidden="true" {@attach inView}>
 			<!-- The question in the middle, then up for the query, then both up for the chunks -->
 			<g
 				{@attach loop(AGENT, [
-					{ transform: 'translateY(83px)' },
-					{ transform: 'translateY(83px)', offset: 0.08, easing: EASE },
-					{ transform: 'translateY(59px)', offset: 0.12 },
-					{ transform: 'translateY(59px)', offset: 0.21, easing: EASE },
+					{ transform: 'translateY(80px)' },
+					{ transform: 'translateY(80px)', offset: 0.08, easing: EASE },
+					{ transform: 'translateY(61px)', offset: 0.12 },
+					{ transform: 'translateY(61px)', offset: 0.21, easing: EASE },
 					{ transform: 'none', offset: 0.26 },
 					{ transform: 'none' }
 				])}
@@ -351,13 +351,13 @@
 						<text class="mid" x="112" y="21">How old is the board?</text>
 					</g>
 				</g>
-				<path class="pointer gray" d="M223 17h27v27m-5-5 5 5 5-5" {@attach show(AGENT, 0.11, 0.95)} />
+				<path class="pointer gray" d="M17 36v19h9m-3.5-3.5 3.5 3.5-3.5 3.5" {@attach show(AGENT, 0.11, 0.95)} />
 				<g {@attach show(AGENT, 0.11, 0.95)}>
-					<rect class="code" x="6" y="49" width="288" height="30" rx="15" />
+					<rect class="code" x="30" y="40" width="264" height="30" rx="15" />
 					<text
 						class="query mid"
-						x="150"
-						y="68"
+						x="162"
+						y="59"
 						{@attach loop(AGENT, [
 							{ clipPath: 'inset(0 100% 0 0)' },
 							{ clipPath: 'inset(0 100% 0 0)', offset: 0.13, easing: 'steps(30)' },
@@ -367,7 +367,7 @@
 					>
 				</g>
 			</g>
-			<g transform="translate(0 10)">
+			<g transform="translate(0 4)">
 				<!-- Every chunk, scanned -->
 				<g opacity="0" {@attach show(AGENT, 0.24, 0.5)}>
 					{#each { length: 100 }, i}
@@ -574,7 +574,8 @@
 			font-size: 16px;
 		}
 
-		.toc text {
+		.toc text,
+		.agents .query {
 			font-size: 13px;
 		}
 	}
@@ -669,6 +670,7 @@
 
 	.pointer.gray {
 		stroke: #8a8a8a;
+		stroke-width: 1.5;
 	}
 
 	.match .sheet {
