@@ -896,7 +896,7 @@
 		margin-top: 3.5rem;
 		display: grid;
 		gap: 2.25rem 3rem;
-		font: 400 0.85rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace;
+		font: 400 1rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace;
 	}
 
 	@media (min-width: 40rem) {
@@ -934,7 +934,7 @@
 
 	.projects small {
 		margin-left: 0.5em;
-		font-size: 0.8em;
+		font-size: 0.88em;
 	}
 
 	/* Half the gap on each side, so the mouse never falls between two companies */
@@ -1031,6 +1031,7 @@
 	}
 
 	.fold .story {
+		font-size: 1rem;
 		padding-top: 0.9rem;
 	}
 
@@ -1045,7 +1046,7 @@
 	.story .lead,
 	.story :global(.tile),
 	.story :global(.chapter) {
-		color: #a3a3a3;
+		color: #c4c4c4;
 	}
 
 	.story :global(strong) {
@@ -1099,7 +1100,7 @@
 
 	.story :global(.chapter .line) {
 		margin-top: -0.6rem;
-		font-size: 0.8em;
+		font-size: 0.88em;
 	}
 
 	.story :global(.chapter::before) {
@@ -1168,7 +1169,7 @@
 			padding: clamp(2.5rem, 9vh, 5rem) 2.5rem 3rem;
 			background: #191919;
 			border-left: 1px solid #333;
-			font: 400 0.85rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace;
+			font: 400 1.15rem / 1.45 'TT Interphases Mono', 'Space Mono', monospace; /* no smaller than the shrunken subtitle */
 			translate: 100%;
 			visibility: hidden;
 			transition: 0.5s cubic-bezier(0.3, 0, 0.1, 1);
@@ -1185,7 +1186,7 @@
 		}
 
 		.panel h3 {
-			font-size: 1.6rem;
+			font-size: 1.9rem;
 		}
 	}
 

@@ -137,10 +137,11 @@
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
+		font-size: 0.88em;
 	}
 
 	.sum strong {
-		font-size: 1.6em;
+		font-size: 1.8em;
 	}
 
 	.total {
@@ -157,7 +158,7 @@
 		gap: 0.75rem;
 		align-items: center;
 		margin-top: 0.5rem;
-		font-size: 0.9em;
+		font-size: 0.95em;
 	}
 
 	.boxes {
@@ -170,7 +171,7 @@
 		display: flex;
 		gap: 1.25rem;
 		margin-top: 1rem;
-		font-size: 0.8em;
+		font-size: 0.88em;
 	}
 
 	.years {
