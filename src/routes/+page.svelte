@@ -1101,7 +1101,7 @@
 		display: grid;
 		gap: 1rem;
 		margin-top: 3.5rem;
-		padding-left: 1.4rem;
+		padding-left: clamp(1.75rem, 3vw, 2.5rem);
 	}
 
 	.story :global(.chapter .line) {
