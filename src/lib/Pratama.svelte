@@ -66,7 +66,7 @@
 	<div class="tile">
 		<strong>What IDX has, vs. what we need</strong>
 		{#if brief}
-			<div class="years spans"><span>2015–2021<br />missing</span><span class="has">2022–2024<br />there</span></div>
+			<div class="years spans"><span>2015–2021<br />Missing Reports</span><span class="has">2022–2024<br />Available Reports</span></div>
 		{:else}
 			<div class="years">
 				{#each years as year}<span class:has={year >= 2022}>{year}</span>{/each}
@@ -187,6 +187,7 @@
 	}
 
 	.years span {
+		align-content: center;
 		padding: 0.35rem 0;
 		border: 1px dashed #555;
 		border-radius: 0.5rem;
