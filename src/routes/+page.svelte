@@ -329,6 +329,9 @@
 		if (name) shown = name;
 	}
 
+	/** Without room for the split view there's no hovering either: companies open with a tap, whatever the pointer. */
+	const hovers = (e: MouseEvent) => (e as PointerEvent).pointerType === 'mouse' && matchMedia('(min-width: 56rem)').matches;
+
 	/** Waits a little: the page slides away under the mouse, which also needs time to reach the panel. */
 	function hover(name?: string) {
 		clearTimeout(hovering);
@@ -400,6 +403,7 @@
 <svelte:window
 	{onkeydown}
 	{ontouchend}
+	onclick={() => !stacked && matchMedia('(max-width: 55.99rem)').matches && skip()}
 	onwheel={() => scare?.()}
 	onpointerdown={(e) => {
 		scare?.();
@@ -534,15 +538,15 @@
 								<li
 									class="company"
 									onpointerenter={(e) => {
-										if (e.pointerType !== 'mouse') return;
+										if (!hovers(e)) return;
 										scare?.();
 										hover(name);
 									}}
-									onpointerleave={(e) => e.pointerType === 'mouse' && hover()}
+									onpointerleave={(e) => hovers(e) && hover()}
 								>
 									<button
 										aria-expanded={company === name}
-										onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && show(company === name ? undefined : name)}
+										onclick={(e) => !hovers(e) && show(company === name ? undefined : name)}
 									>
 										<span>
 											<b>{name}</b><span class="sign" aria-hidden="true">{company === name ? '–' : '+'}</span>
@@ -552,6 +556,7 @@
 											<span class="line">{period}</span>
 											<span class="line">{place}</span>
 										</small>
+										<svg class="chevron" viewBox="0 0 32 32" aria-hidden="true"><path d="m10 13.5 6 6 6-6" /></svg>
 									</button>
 									<div class="timeline" class:open={company === name}>
 										<div class="fold">
@@ -598,7 +603,7 @@
 	style:--accent={ACCENT}
 	aria-label="Work history"
 	onpointerenter={(e) => e.pointerType === 'mouse' && company && hover(company)}
-	onpointerleave={(e) => e.pointerType === 'mouse' && hover()}
+	onpointerleave={(e) => hovers(e) && hover()}
 >
 	{#key shown}
 		{#if shown}<div in:fade={{ duration: 250 }}>{@render story(history[shown])}</div>{/if}
@@ -965,6 +970,7 @@
 	}
 
 	.company button {
+		position: relative;
 		width: 100%;
 		padding: 0;
 		border: 0;
@@ -982,6 +988,25 @@
 
 	.company .sign {
 		margin-left: 0.4em;
+	}
+
+	.chevron {
+		position: absolute;
+		right: 0;
+		top: calc(50% - 1rem);
+		width: 2rem;
+		border-radius: 50%;
+		background: #2a2a2a;
+		fill: none;
+		stroke: #fff;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: rotate 0.3s cubic-bezier(0.3, 0, 0.1, 1);
+	}
+
+	[aria-expanded='true'] > .chevron {
+		rotate: 180deg;
 	}
 
 	.line {
@@ -1180,12 +1205,23 @@
 	}
 
 	@media (max-width: 55.99rem) {
+		.company .sign {
+			display: none; /* the chevron does it */
+		}
+
 		.told {
 			display: none !important; /* the story has the same timeline, in full */
 		}
 	}
 
+	@media (min-width: 40rem) and (max-width: 55.99rem) {
+		.company button {
+			padding-right: 3rem;
+		}
+	}
+
 	@media (min-width: 56rem) {
+		.chevron,
 		.inline {
 			display: none;
 		}
