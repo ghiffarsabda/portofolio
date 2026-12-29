@@ -345,7 +345,9 @@
 		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === ' ') e.preventDefault(); // don't scroll
 		skipped = true;
-		for (const animation of document.getAnimations()) animation.finish();
+		for (const animation of document.getAnimations()) {
+			if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish(); // loops can't finish
+		}
 		for (const el of page.querySelectorAll<HTMLElement>('[style]')) el.style.color = ''; // was being carried
 		phase = 'done';
 		small = raised = stacked = true;

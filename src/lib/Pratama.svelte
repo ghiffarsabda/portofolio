@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Pipeline from '#lib/Pipeline.svelte';
+
 	// The 56 variables of the data panel, by where they came from
 	const variables: [source: string, count: number, level: string][] = [
 		['Financials', 18, 'easy'],
@@ -10,9 +12,6 @@
 	];
 
 	const years = Array.from({ length: 10 }, (_, i) => 2015 + i);
-
-	// Which of the 100 pages light up; only an illustration
-	const read = [23, 24, 57, 81];
 </script>
 
 <div class="chapter">
@@ -94,17 +93,7 @@
 	<strong>Now pulling the data out is also a hard part</strong>
 	<span class="line">Mostly poor scans</span>
 	<div>Every layout is different, so OCR and a Python script alone won't work. And feeding whole PDFs to an LLM is costly. So we built a proper RAG pipeline.</div>
-	<ol>
-		<li class="tile"><strong>Scanned PDF</strong>Basically a stack of blurry pictures.</li>
-		<li class="tile"><strong>Docling + OCR</strong>Turns it into a clean .md file, on a rented GPU. Paid with Google Cloud's free $300 credit.</li>
-		<li class="tile"><strong>Tantivy</strong>Splits it in chunks and makes them searchable.</li>
-		<li class="tile">
-			<strong>AI agents</strong>Plan the search, then only read the chunks they need.
-			<div class="pages" aria-hidden="true">{#each { length: 100 }, i}<i class={read.includes(i) ? 'hard' : 'easy'}></i>{/each}</div>
-			A 100-page report, and what the AI actually reads. Saved us billions of tokens.
-		</li>
-		<li class="tile"><strong>One more box filled</strong>And if the scan was too poor, Gemini looked at the page itself.</li>
-	</ol>
+	<Pipeline />
 	<div>Yea, that's basically it.</div>
 </div>
 
@@ -213,37 +202,5 @@
 	.bill:last-child {
 		padding-top: 0.9rem;
 		border-top: 1px dashed #555;
-	}
-
-	ol {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	ol li + li {
-		position: relative;
-		margin-top: 2.1rem;
-	}
-
-	ol li + li::before {
-		content: '↓';
-		position: absolute;
-		inset: -1.88rem 0 auto;
-		text-align: center;
-		color: var(--accent);
-	}
-
-	.pages {
-		display: grid;
-		grid-template-columns: repeat(25, 1fr);
-		gap: 3px;
-		margin: 1.1rem 0;
-	}
-
-	.pages i {
-		width: auto;
-		aspect-ratio: 3 / 4;
-		border-radius: 1px;
 	}
 </style>
