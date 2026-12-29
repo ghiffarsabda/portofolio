@@ -437,6 +437,7 @@
 		overflow-y: clip;
 		gap: 0.3rem;
 		padding-left: 1.8em; /* lines up with the tool's name */
+		white-space: nowrap;
 		color: rgb(255 255 255 / 0.65);
 	}
 
