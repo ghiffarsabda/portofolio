@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { quartOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 	// Canva SVG export, trimmed to the lettering
 	import name from '#lib/assets/name.svg?raw';
 	import { tiles, VIEW_BOX } from '#lib/name-tiles.ts';
 	import { barChart, coinStacks, flowerPop } from '#lib/pixel-effects.ts';
+	import { CARD_DURATION, cardEase, shove } from '#lib/shove.ts';
 	import { stack, type Tool } from '#lib/stack.ts';
 
 	type Agent = { el: Element; x: number; y: number };
@@ -225,24 +225,23 @@
 			next = () => expand(tool, from); // once the last one has closed
 			return;
 		}
-		const a = from.getBoundingClientRect();
-		const b = stackList.getBoundingClientRect();
-		for (const el of stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')) {
-			const r = el.getBoundingClientRect();
-			let [x, y] = [0, 0];
-			if (el.contains(from)) {
-				// the card itself starts here
-			} else if (r.right <= a.left) x = b.left - a.left;
-			else if (r.left >= a.right) x = b.right - a.right;
-			else if (r.top < a.top) y = b.top - a.top;
-			else y = b.bottom - a.bottom;
-			el.style.setProperty('--push', `${x}px ${y}px`);
-		}
 		expanded = { tool, from };
 	}
 
-	// Same timing as the pushed tools in the CSS, so they stay just ahead of the card's edge
-	const growth = () => ({ duration: prefersReducedMotion.current ? 0 : 500, easing: quartOut });
+	const growth = () => ({ duration: prefersReducedMotion.current ? 0 : CARD_DURATION, easing: cardEase });
+
+	/** Knocks the other tools away while the card is open. */
+	function shoveOthers(card: HTMLElement) {
+		if (!expanded) return;
+		const { from } = expanded;
+		const others = [...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].filter((el) => !el.contains(from));
+		const release = shove(others, from.getBoundingClientRect(), card.getBoundingClientRect(), prefersReducedMotion.current);
+		// They spring back as soon as it starts closing; the tool itself returns when the card lands on it
+		from.style.opacity = '0';
+		const fill = card.querySelector('.card')!;
+		fill.addEventListener('outrostart', release, { once: true });
+		fill.addEventListener('outroend', () => (from.style.opacity = ''), { once: true });
+	}
 
 	/** Grows an element out of its small version in the list, and back into it. */
 	function grow(node: Element, from: Element) {
@@ -350,7 +349,7 @@
 				<h2>{type}</h2>
 				<ul class:three={tools.length > 2}>
 					{#each tools as tool}
-						<li class:active={expanded?.tool === tool}>
+						<li>
 							{#if tool.uses}
 								<button
 									class="tool"
@@ -373,7 +372,7 @@
 		{#if expanded}
 			{@const { tool, from } = expanded}
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape and the tool's button close it too) -->
-			<div class="detail" onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (expanded = undefined)}>
+			<div class="detail" {@attach shoveOthers} onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (expanded = undefined)}>
 				<div
 					class="card"
 					transition:growCard={from}
@@ -553,50 +552,31 @@
 		opacity: 0.5;
 	}
 
-	/* Only while a card is around, so the intro's cursors aren't slowed down */
-	.stack:has(.detail) :is(h2, section > ul > li) {
-		transition:
-			translate 0.5s cubic-bezier(0.25, 1, 0.5, 1),
-			opacity 0.3s 0.1s;
+	/* Knocked away and invisible, so not something to hover */
+	.stack.expanded section {
+		pointer-events: none;
 	}
 
-	/* Pushed aside by the card (!important: the intro leaves inline opacity behind) */
-	.stack.expanded :is(h2, section > ul > li) {
-		translate: var(--push);
-		opacity: 0 !important;
-		transition-duration: 0.5s, 0.2s;
-		transition-delay: 0s;
-	}
-
-	/* The card starts out as this one */
-	.stack:has(.detail) li.active {
-		transition: none !important;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.stack:has(.detail) :is(h2, section > ul > li) {
-			transition: none;
-		}
-	}
-
-	/* Fills the stack area: logo and name on the left, what I use on the right */
+	/* As tall as the stack and as wide as the name above: logo on the left, what I use on the right */
 	.detail {
 		position: absolute;
-		inset: 0;
+		inset: 0 auto 0 0;
+		box-sizing: border-box;
+		width: calc(min(48rem, 84vw) * var(--small));
+		padding: 0 1.1rem;
 		display: grid;
 		grid-template: 'logo uses' auto 'name uses' auto / auto 1fr;
 		align-content: center;
 		align-items: center;
 		justify-items: start;
-		gap: 0.6rem 2rem;
+		gap: 0.6rem 1.25rem;
 	}
 
-	/* Bleeds out a little, so the logo stays in line with the name above */
 	.card {
 		position: absolute;
-		inset: -1rem -1.25rem;
+		inset: 0;
 		background: #2a2a2a;
-		border-radius: 2rem;
+		border-radius: 1.75rem;
 		corner-shape: squircle;
 	}
 
@@ -607,8 +587,8 @@
 	.big-logo {
 		grid-area: logo;
 		align-self: end;
-		width: 4.5rem;
-		height: 4.5rem;
+		width: 2.75rem;
+		height: 2.75rem;
 	}
 
 	.big-logo svg {
@@ -623,32 +603,32 @@
 
 	.stack .detail ul {
 		grid-area: uses;
-		gap: 0.35rem 2.25rem;
+		gap: 0.35rem 1.1rem;
 	}
 
 	@media (min-width: 56rem) {
 		.detail {
 			grid-template: 'logo name uses' auto / auto auto 1fr;
-			column-gap: 1.25rem;
+			column-gap: 0.9rem;
 		}
 
 		.big-logo {
 			align-self: center;
-			width: 5.5rem;
-			height: 5.5rem;
+			width: 3rem;
+			height: 3rem;
 		}
 
 		.detail strong {
 			align-self: center;
-			font-size: 1.8em;
+			font-size: 1.3em;
 		}
 
 		.stack .detail ul {
 			grid-template-rows: repeat(3, auto);
 			grid-auto-flow: column;
 			justify-content: start;
-			margin-left: 1.5rem;
-			font-size: 1.05em;
+			margin-left: 0.75rem;
+			font-size: 0.9em;
 		}
 	}
 
