@@ -7,6 +7,9 @@ const writeUp = (name: string) => archive.find((project) => project.name === nam
 export type History = {
 	title: string;
 	subtitle: string;
+	/** What it took, shown as tags */
+	skills?: string[];
+	stack?: string[];
 	/** For a story told with its own visuals */
 	body?: Component;
 	stats?: [value: string, label: string][];
@@ -18,6 +21,8 @@ export const history: Record<string, History> = {
 	'Pratama Indomitra': {
 		title: 'What I did in Pratama as a Researcher',
 		subtitle: "And how I collected 900+ IDX listed companies' quantitative and qualitative financial data over the past 10 years in less than 30 days.",
+		skills: ['Data collection', 'Web scraping', 'RAG', 'AI agents', 'OCR'],
+		stack: ['Python', 'DeepSeek', 'Agent Browser', 'Docling', 'Tantivy', 'Gemini', 'Google Cloud'],
 		body: Pratama
 	},
 	'Patali Coffee': {

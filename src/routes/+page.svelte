@@ -400,10 +400,16 @@
 	<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#each more ?? [] as [fill, d]}<path {fill} {d} />{/each}</svg>
 {/snippet}
 
-{#snippet story({ title, subtitle, stats, timeline, body: Body }: History)}
+{#snippet story({ title, subtitle, skills = [], stack = [], stats, timeline, body: Body }: History)}
 	<div class="story">
 		<h3>{title}</h3>
 		<div class="lead">{subtitle}</div>
+		{#if skills.length || stack.length}
+			<ul class="tags">
+				{#each skills as skill}<li class="skill">{skill}</li>{/each}
+				{#each stack as tool}<li>{tool}</li>{/each}
+			</ul>
+		{/if}
 		{#if stats}
 			<div class="stats">
 				{#each stats as [value, label]}
@@ -1053,6 +1059,33 @@
 
 	.story :global(strong) {
 		display: block;
+		color: #fff;
+	}
+
+	.projects .story .tags,
+	.story .tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 1.4rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.8em;
+	}
+
+	.projects .story .tags li,
+	.story .tags li {
+		margin: 0;
+		padding: 0.25em 0.8em;
+		border: 1px solid #555;
+		border-radius: 1em;
+		color: #c4c4c4;
+	}
+
+	.projects .story .tags .skill,
+	.story .tags .skill {
+		border-color: #2a2a2a;
+		background: #2a2a2a;
 		color: #fff;
 	}
 
