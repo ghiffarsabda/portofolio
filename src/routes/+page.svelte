@@ -83,15 +83,15 @@
 		await move(agent, left + width, top + height, 350 * slow);
 	}
 
-	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. `slow` stretches the timing. */
-	async function place(agent: Agent, el: Box, unit: number, slow = 1) {
+	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. */
+	async function place(agent: Agent, el: Box, unit: number) {
 		const r = el.getBoundingClientRect();
 		const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
 		const x = clamp(cx + rand(-180, 180), innerWidth);
 		const y = clamp(cy + rand(90, 220) * (Math.random() < 0.5 ? -1 : 1), innerHeight);
-		await move(agent, x, y, rand(70, 120) * slow);
+		await move(agent, x, y, rand(70, 120));
 
-		const duration = rand(130, 200) * slow;
+		const duration = rand(130, 200);
 		el.style.opacity = '1';
 		el.animate(
 			{
@@ -205,15 +205,15 @@
 
 	/** The same cursor marks out the stack area, then a small crew fills it in reading order. */
 	async function placeStack(agents: Agent[], box: HTMLElement) {
-		await drawBox(agents[0], box, stackList, 0.75);
+		await drawBox(agents[0], box, stackList);
 		const items = [...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].reverse();
 		await Promise.all(
 			agents.map(async (agent, i) => {
-				await sleep(i * 30);
+				await sleep(i * 60);
 				let el: HTMLElement | undefined;
-				while ((el = items.pop())) await place(agent, el, 1, 0.5);
+				while ((el = items.pop())) await place(agent, el, 1);
 				const exit = offscreen();
-				await move(agent, exit.x, exit.y, 200);
+				await move(agent, exit.x, exit.y, 400);
 			})
 		);
 		await box.animate({ opacity: [1, 0] }, { duration: 60, fill: 'forwards' }).finished;
