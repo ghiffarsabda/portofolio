@@ -462,10 +462,10 @@
 
 		<div class="projects" role="group" aria-label="Projects">
 			{#each projects as { type, items }}
-				<section>
+				<section class:wide={type === 'Company work' || type === 'Ventures'}>
 					<h2>{type}</h2>
 					<ul>
-						{#each items as { name, about, url, live, period, jobs }}
+						{#each items as { name, about, url, live, period, place, jobs }}
 							{#if jobs}
 								<li
 									class="company"
@@ -482,6 +482,7 @@
 									>
 										<b>{name}</b> — {period}<span class="sign" aria-hidden="true">{company === name ? '–' : '+'}</span>
 										<span class="role">{about}</span>
+										<small class="place">{place}</small>
 									</button>
 									<div class="timeline" class:open={company === name}>
 										<ol>
@@ -901,6 +902,22 @@
 
 	.role {
 		display: block;
+	}
+
+	.projects .place {
+		margin: 0;
+	}
+
+	@media (min-width: 40rem) {
+		.wide {
+			grid-column: 1 / -1;
+		}
+
+		.place {
+			position: absolute;
+			top: 0.6rem;
+			right: 0;
+		}
 	}
 
 	.timeline {

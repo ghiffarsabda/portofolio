@@ -1,6 +1,6 @@
 export type Job = { title: string; period: string; done: string[] };
 /** `jobs`, newest first, are for company work: `about` is then my (latest) title there. */
-export type Project = { name: string; about: string; url?: string; live?: boolean; period?: string; jobs?: Job[] };
+export type Project = { name: string; about: string; url?: string; live?: boolean; period?: string; place?: string; jobs?: Job[] };
 
 /** `live` is only set for ventures: still running with users, or not anymore. */
 export const projects: { type: string; items: Project[] }[] = [
@@ -11,6 +11,7 @@ export const projects: { type: string; items: Project[] }[] = [
 				name: 'Pratama Indomitra',
 				period: 'Jul–Sep 2026',
 				about: 'Researcher',
+				place: 'Jakarta · Tax consulting',
 				jobs: [
 					{
 						title: 'Researcher',
@@ -23,6 +24,7 @@ export const projects: { type: string; items: Project[] }[] = [
 				name: 'Patali Coffee',
 				period: 'Apr–Jun 2026',
 				about: 'Software Engineer',
+				place: 'Bandung · Food & beverage',
 				jobs: [
 					{
 						title: 'Software Engineer',
@@ -35,6 +37,7 @@ export const projects: { type: string; items: Project[] }[] = [
 				name: 'Docilworks',
 				period: 'Jul 2022–Jul 2025',
 				about: 'Head of IT',
+				place: 'Bandung · Manufacturing & e-commerce',
 				jobs: [
 					{ title: 'Head of IT', period: 'Aug 2024–Jul 2025', done: ['Led 25+ people', 'Shipped 10+ internal apps, from inventory to HR', 'Kept stock forecasts under 5% error every month'] },
 					{ title: 'General Manager', period: 'Aug 2023–Aug 2024', done: ['Led 15+ people across 8 departments', 'Doubled monthly revenue in 8 months'] },
