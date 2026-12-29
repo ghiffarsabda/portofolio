@@ -154,6 +154,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 3px;
+		margin-left: clamp(0.5rem, 2vw, 1.25rem);
 	}
 
 	.legend {
