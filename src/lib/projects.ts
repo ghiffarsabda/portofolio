@@ -21,7 +21,7 @@ export const projects: { type: string; items: Project[] }[] = [
 		type: 'Ventures',
 		items: [
 			{ name: 'Readable', about: 'Open financial data on 900+ Indonesian listed companies.', url: 'https://readable.id', live: true },
-			{ name: 'Vessle', about: 'Invite-only professional directory with 100+ active users.', url: 'https://staylinked.vercel.app', live: true },
+			{ name: 'Vessle', about: 'Invite-only professional directory with 100+ active users.', url: 'https://www.vessle.org', live: true },
 			{ name: 'Aksesso', about: 'ERP with usage-based billing.', url: 'https://aksesso-reborn.vercel.app', live: true },
 			{ name: 'EasyNest', about: 'Nesting engine that cuts material waste for manufacturers.', live: false },
 			{ name: 'AutoJournal', about: 'Accounting by chat. Won a business funding competition.', live: false }

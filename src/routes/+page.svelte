@@ -5,6 +5,7 @@
 	import name from '#lib/assets/name.svg?raw';
 	import { barChart, coinStacks, flowerPop } from '#lib/pixel-effects.ts';
 	import { CARD_DURATION, cardEase, shove } from '#lib/shove.ts';
+	import { archive } from '#lib/archive.ts';
 	import { projects } from '#lib/projects.ts';
 	import { stack, type Tool } from '#lib/stack.ts';
 	import { swarmCanvas } from '#lib/swarm-canvas.ts';
@@ -472,6 +473,14 @@
 					</ul>
 				</section>
 			{/each}
+			<details>
+				<summary>Archive <small>{archive.length} older projects</small></summary>
+				<ul>
+					{#each archive as { name, tools, client, url }}
+						<li><a href={url} target="_blank" rel="noopener">{name}</a><small>{tools}</small><small>{client}</small></li>
+					{/each}
+				</ul>
+			</details>
 		</div>
 	</div>
 </div>
@@ -826,6 +835,54 @@
 	.projects small {
 		margin-left: 0.5em;
 		font-size: 0.8em;
+	}
+
+	.projects details {
+		grid-column: 1 / -1;
+	}
+
+	.projects summary {
+		width: fit-content;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.projects summary small {
+		font-weight: 400;
+	}
+
+	.projects details ul {
+		margin-top: 0.9rem;
+	}
+
+	details li a {
+		display: block;
+		width: fit-content;
+	}
+
+	.projects details li small {
+		margin-left: 0;
+	}
+
+	details li small:has(+ small:not(:empty))::after {
+		content: ' · ';
+	}
+
+	@media (min-width: 40rem) {
+		.projects details ul {
+			gap: 0.4rem;
+		}
+
+		details li {
+			display: grid;
+			grid-template-columns: 5fr 5fr 3fr;
+			gap: 1rem;
+			align-items: baseline;
+		}
+
+		details li small:has(+ small:not(:empty))::after {
+			content: none;
+		}
 	}
 
 	.projects .live {
