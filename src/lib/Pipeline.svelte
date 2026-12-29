@@ -14,6 +14,11 @@
 		{ index: 46, name: 'Agus', age: 61 }
 	];
 	const AGENT = 12000;
+	// What the two bad scans say, made up as well
+	const scans = [
+		['Revenue', '4.2T', 'Profit', '310B'],
+		['Staff', '1,204', 'Board', '7']
+	];
 	const toc = [
 		['Profile', '1-5'],
 		['Governance', '6-48'],
@@ -88,11 +93,10 @@
 	}
 </script>
 
-{#snippet paper(x: number, y: number, blurry = false)}
-	<g transform="translate({x} {y})">
-		<rect class="sheet" width="42" height="54" rx="2" />
-		<path class="ink" class:blurry d="M8 12h26M8 20h26M8 28h18M8 36h26M8 44h22" />
-	</g>
+{#snippet scan(x: number, lines: string[])}
+	{#each lines as line, i}
+		<text class:printed={i % 2} class="faint" {x} y={[42, 59, 87, 104][i]}>{line}</text>
+	{/each}
 {/snippet}
 
 {#snippet chunk(x: number, y: number)}
@@ -506,36 +510,63 @@
 	</li>
 	<li class="tile">
 		<strong>Gemini</strong>If a scan was still too poor, it just looked at the page itself. One more box filled.
-		<svg class="scene" viewBox="0 0 300 130" aria-hidden="true" {@attach inView}>
-			{#each [22, 230] as x, side}
-				{#each { length: 3 }, j}{@render paper(x + j * 3, 41 - j * 3, true)}{/each}
-				<rect class="look" x={x + 6} y="35" width="42" height="54" rx="2" opacity="0" {@attach show(6000, side ? 0.55 : 0.14, side ? 0.84 : 0.4)} />
+		<svg class="scene gemini" viewBox="0 0 300 150" aria-hidden="true" {@attach inView}>
+			{#each scans as lines, side}
+				{@const x = side ? 210 : 6}
+				{@const from = side ? 0.51 : 0.1}
+				{@const to = side ? 0.88 : 0.46}
+				{#each { length: 3 }, j}
+					<rect class="sheet" x={x + j * 3} y={28 - j * 3} width="78" height="104" rx="3" />
+				{/each}
+				<!-- Blurry, until the eye is on it -->
+				<g
+					class="smudged"
+					opacity={side}
+					{@attach loop(6000, [
+						{ opacity: 1 },
+						{ opacity: 1, offset: from },
+						{ opacity: 0, offset: from + 0.04 },
+						{ opacity: 0, offset: to },
+						{ opacity: 1, offset: to + 0.04 },
+						{ opacity: 1 }
+					])}
+				>
+					{@render scan(x + 14, lines)}
+				</g>
+				<g opacity={1 - side} {@attach show(6000, from, to)}>
+					{@render scan(x + 14, lines)}
+					<rect class="look" x={x + 6} y="22" width="78" height="104" rx="3" />
+				</g>
 			{/each}
+			<clipPath id="lids"><path d="M104 75Q150 25 196 75Q150 125 104 75z" /></clipPath>
 			<g
 				class="eye"
 				{@attach loop(6000, [
 					{ transform: 'none' },
-					{ transform: 'none', offset: 0.44 },
-					{ transform: 'scaleY(0.05)', offset: 0.47 },
-					{ transform: 'none', offset: 0.5 },
+					{ transform: 'none', offset: 0.45 },
+					{ transform: 'scaleY(0.05)', offset: 0.48 },
+					{ transform: 'none', offset: 0.51 },
 					{ transform: 'none' }
 				])}
 			>
-				<path class="white" d="M100 65Q150 15 200 65Q150 115 100 65z" />
-				<g
-					{@attach loop(6000, [
-						{ transform: 'none' },
-						{ transform: 'none', offset: 0.06, easing: EASE },
-						{ transform: 'translateX(-22px)', offset: 0.14 },
-						{ transform: 'translateX(-22px)', offset: 0.47, easing: EASE },
-						{ transform: 'translateX(22px)', offset: 0.55 },
-						{ transform: 'translateX(22px)', offset: 0.88, easing: EASE },
-						{ transform: 'none', offset: 0.96 },
-						{ transform: 'none' }
-					])}
-				>
-					<circle class="iris" cx="150" cy="65" r="17" />
-					<circle class="pupil" cx="150" cy="65" r="7" />
+				<path class="white" d="M104 75Q150 25 196 75Q150 125 104 75z" />
+				<g clip-path="url(#lids)">
+					<g
+						style:transform="translateX(-20px)"
+						{@attach loop(6000, [
+							{ transform: 'none' },
+							{ transform: 'none', offset: 0.05, easing: EASE },
+							{ transform: 'translateX(-20px)', offset: 0.13 },
+							{ transform: 'translateX(-20px)', offset: 0.46, easing: EASE },
+							{ transform: 'translateX(20px)', offset: 0.54 },
+							{ transform: 'translateX(20px)', offset: 0.88, easing: EASE },
+							{ transform: 'none', offset: 0.96 },
+							{ transform: 'none' }
+						])}
+					>
+						<circle class="iris" cx="150" cy="75" r="17" />
+						<circle class="pupil" cx="150" cy="75" r="7" />
+					</g>
 				</g>
 			</g>
 		</svg>
@@ -763,6 +794,18 @@
 	.agents .answer {
 		fill: #fff;
 		font-size: 13px;
+	}
+
+	.gemini .faint {
+		fill: #333;
+	}
+
+	.gemini .printed {
+		fill: #111;
+	}
+
+	.smudged {
+		filter: blur(3px);
 	}
 
 	.look {
