@@ -193,7 +193,12 @@
 		border-radius: 0.5rem;
 	}
 
+	.spans {
+		font-weight: 700;
+	}
+
 	.spans small {
+		font-weight: 400;
 		font-size: min(0.8rem, 4.6vw - 7.2px); /* as big as fits on one line */
 		white-space: nowrap;
 	}
