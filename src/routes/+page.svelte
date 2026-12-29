@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { cubicInOut } from 'svelte/easing';
+	import { quartOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fade } from 'svelte/transition';
 	// Canva SVG export, trimmed to the lettering
@@ -23,6 +23,7 @@
 	let page: HTMLElement;
 	let stacked = $state(false);
 	let skipped = $state(false);
+	let next: (() => void) | undefined;
 	let expanded = $state.raw<{ tool: Tool; from: Element }>(); // the tool filling the stack area
 	let stackList: HTMLElement;
 	let main: HTMLElement;
@@ -217,15 +218,52 @@
 		await box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' }).finished;
 	}
 
+	/** Opens a tool's card, which shoves everything else out of its way as it grows. */
+	function expand(tool: Tool, from: HTMLElement) {
+		if (expanded) return;
+		if (stackList.querySelector('.detail')) {
+			next = () => expand(tool, from); // once the last one has closed
+			return;
+		}
+		const a = from.getBoundingClientRect();
+		const b = stackList.getBoundingClientRect();
+		for (const el of stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')) {
+			const r = el.getBoundingClientRect();
+			let [x, y] = [0, 0];
+			if (el.contains(from)) {
+				// the card itself starts here
+			} else if (r.right <= a.left) x = b.left - a.left;
+			else if (r.left >= a.right) x = b.right - a.right;
+			else if (r.top < a.top) y = b.top - a.top;
+			else y = b.bottom - a.bottom;
+			el.style.setProperty('--push', `${x}px ${y}px`);
+		}
+		expanded = { tool, from };
+	}
+
+	// Same timing as the pushed tools in the CSS, so they stay just ahead of the card's edge
+	const growth = () => ({ duration: prefersReducedMotion.current ? 0 : 500, easing: quartOut });
+
 	/** Grows an element out of its small version in the list, and back into it. */
 	function grow(node: Element, from: Element) {
 		const [a, b] = [from.getBoundingClientRect(), node.getBoundingClientRect()];
 		const [x, y, scale] = [a.left - b.left, a.top - b.top, a.height / b.height];
 		return {
-			duration: prefersReducedMotion.current ? 0 : 320,
-			easing: cubicInOut,
+			...growth(),
+			// left/top rather than translate: that would run a frame ahead of the card's edges
 			css: (t: number, u: number) =>
-				`transform-origin: 0 0; transform: translate(${x * u}px, ${y * u}px) scale(${scale + (1 - scale) * t})`
+				`left: ${x * u}px; top: ${y * u}px; transform-origin: 0 0; transform: scale(${scale + (1 - scale) * t})`
+		};
+	}
+
+	/** Like grow, but by moving the edges, so the corners keep their shape. */
+	function growCard(node: Element, from: Element) {
+		const [a, b] = [from.getBoundingClientRect(), node.getBoundingClientRect()];
+		const inset = [a.top - b.top, b.right - a.right, b.bottom - a.bottom, a.left - b.left].map((v) => v - 6);
+		return {
+			...growth(),
+			css: (t: number, u: number) =>
+				`margin: ${inset.map((v) => `${v * u}px`).join(' ')}; opacity: ${Math.min(t * 6, 1)}`
 		};
 	}
 
@@ -312,13 +350,15 @@
 				<h2>{type}</h2>
 				<ul class:three={tools.length > 2}>
 					{#each tools as tool}
-						<li>
+						<li class:active={expanded?.tool === tool}>
 							{#if tool.uses}
 								<button
 									class="tool"
 									aria-expanded={expanded?.tool === tool}
-									onpointerenter={(e) => e.pointerType === 'mouse' && (expanded = { tool, from: e.currentTarget })}
-									onclick={(e) => (expanded = expanded?.tool === tool ? undefined : { tool, from: e.currentTarget })}
+									onpointerenter={(e) => e.pointerType === 'mouse' && expand(tool, e.currentTarget)}
+									onpointermove={(e) => e.pointerType === 'mouse' && expand(tool, e.currentTarget)}
+									onpointerleave={() => (next = undefined)}
+									onclick={(e) => (expanded ? (expanded = undefined) : expand(tool, e.currentTarget))}
 								>
 									{@render logo(tool)}<span>{tool.name}</span><span class="sign" aria-hidden="true">+</span>
 								</button>
@@ -331,17 +371,24 @@
 			</section>
 		{/each}
 		{#if expanded}
-			{#key expanded.tool}
-				{@const { tool, from } = expanded}
-				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape and the tool's button close it too) -->
-				<div class="detail" onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (expanded = undefined)}>
-					<div class="big-logo" transition:grow={from.children[0]}>{@render logo(tool)}</div>
-					<strong transition:grow={from.children[1]}>{tool.name}</strong>
-					<ul transition:fade={{ duration: prefersReducedMotion.current ? 0 : 200 }}>
-						{#each tool.uses ?? [] as use}<li>{use}</li>{/each}
-					</ul>
-				</div>
-			{/key}
+			{@const { tool, from } = expanded}
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (Escape and the tool's button close it too) -->
+			<div class="detail" onclick={(e) => (e as unknown as PointerEvent).pointerType !== 'mouse' && (expanded = undefined)}>
+				<div
+					class="card"
+					transition:growCard={from}
+					onoutroend={() =>
+						setTimeout(() => {
+							next?.();
+							next = undefined;
+						})}
+				></div>
+				<div class="big-logo" transition:grow={from.children[0]}>{@render logo(tool)}</div>
+				<strong transition:grow={from.children[1]}>{tool.name}</strong>
+				<ul in:fade={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade={{ duration: growth().duration * 0.1 }}>
+					{#each tool.uses ?? [] as use}<li>{use}</li>{/each}
+				</ul>
+			</div>
 		{/if}
 	</div>
 </div>
@@ -383,6 +430,7 @@
 		display: grid;
 		place-items: center;
 		background: #191919;
+		overflow-x: clip; /* tools get pushed past the edge */
 	}
 
 	.page {
@@ -505,12 +553,30 @@
 		opacity: 0.5;
 	}
 
-	.stack section {
-		transition: opacity 0.25s;
+	/* Only while a card is around, so the intro's cursors aren't slowed down */
+	.stack:has(.detail) :is(h2, section > ul > li) {
+		transition:
+			translate 0.5s cubic-bezier(0.25, 1, 0.5, 1),
+			opacity 0.3s 0.1s;
 	}
 
-	.stack.expanded section {
-		opacity: 0;
+	/* Pushed aside by the card (!important: the intro leaves inline opacity behind) */
+	.stack.expanded :is(h2, section > ul > li) {
+		translate: var(--push);
+		opacity: 0 !important;
+		transition-duration: 0.5s, 0.2s;
+		transition-delay: 0s;
+	}
+
+	/* The card starts out as this one */
+	.stack:has(.detail) li.active {
+		transition: none !important;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.stack:has(.detail) :is(h2, section > ul > li) {
+			transition: none;
+		}
 	}
 
 	/* Fills the stack area: logo and name on the left, what I use on the right */
@@ -523,6 +589,19 @@
 		align-items: center;
 		justify-items: start;
 		gap: 0.6rem 2rem;
+	}
+
+	/* Bleeds out a little, so the logo stays in line with the name above */
+	.card {
+		position: absolute;
+		inset: -1rem -1.25rem;
+		background: #2a2a2a;
+		border-radius: 2rem;
+		corner-shape: squircle;
+	}
+
+	.detail > :not(.card) {
+		position: relative;
 	}
 
 	.big-logo {
