@@ -146,18 +146,18 @@
 		<svg class="scene toc" viewBox="0 0 300 190" aria-hidden="true" {@attach inView}>
 			<!-- Scanned in the middle, then moves over for its chapters -->
 			<g
-				{@attach loop(10000, [
+				{@attach loop(6500, [
 					{ transform: 'translateX(66px)' },
 					{ transform: 'translateX(66px)', offset: 0.32, easing: EASE },
 					{ transform: 'none', offset: 0.41 },
 					{ transform: 'none' }
 				])}
 			>
-				<g class="page blurry" opacity="0" {@attach show(10000, 0, 0.28)}>{@render contents()}</g>
-				<g {@attach show(10000, 0)}>
+				<g class="page blurry" opacity="0" {@attach show(6500, 0, 0.28)}>{@render contents()}</g>
+				<g {@attach show(6500, 0)}>
 					<g
 						class="clean"
-						{@attach loop(10000, [
+						{@attach loop(6500, [
 							{ clipPath: 'inset(0 100% 0 0)' },
 							{ clipPath: 'inset(0 100% 0 0)', offset: 0.09 },
 							{ clipPath: 'inset(0 0 0 0)', offset: 0.27 },
@@ -167,11 +167,11 @@
 						{@render contents()}
 					</g>
 				</g>
-				<g opacity="0" {@attach show(10000, 0.05, 0.27)}>
+				<g opacity="0" {@attach show(6500, 0.05, 0.27)}>
 					<path
 						class="beam"
 						d="M6 2v186"
-						{@attach loop(10000, [
+						{@attach loop(6500, [
 							{ transform: 'none' },
 							{ transform: 'none', offset: 0.09 },
 							{ transform: 'translateX(156px)', offset: 0.27 },
@@ -185,12 +185,12 @@
 				{@const from = 0.44 + i * 0.13}
 				{@const row = 76 + i * 36}
 				{@const top = 8 + i * 60}
-				<rect class="row" x="12" y={row - 13} width="144" height="26" {@attach show(10000, from)} />
+				<rect class="row" x="12" y={row - 13} width="144" height="26" {@attach show(6500, from)} />
 				<path
 					class="branch"
 					pathLength="1"
 					d="M156 {row}C178 {row} 170 {top + 33} 192 {top + 33}"
-					{@attach loop(10000, [
+					{@attach loop(6500, [
 						{ strokeDashoffset: 1 },
 						{ strokeDashoffset: 1, offset: from + 0.03, easing: EASE },
 						{ strokeDashoffset: 0, offset: from + 0.08 },
@@ -199,9 +199,9 @@
 						{ strokeDashoffset: 0, opacity: 0 }
 					])}
 				/>
-				<text class="strong" x="197" y={top + 10} {@attach show(10000, from + 0.06)}>{chapter}</text>
+				<text class="strong" x="197" y={top + 10} {@attach show(6500, from + 0.06)}>{chapter}</text>
 				{#each { length: 4 }, j}
-					<g {@attach show(10000, from + 0.07 + j * 0.012)}>
+					<g {@attach show(6500, from + 0.07 + j * 0.012)}>
 						<rect class="sheet" x={197 + j * 25} y={top + 18} width="21" height="30" rx="1.5" />
 						<path class="ink" d="M{201 + j * 25} {top + 26}h13m-13 6h13m-13 6h8" />
 					</g>
@@ -478,7 +478,7 @@
 	}
 
 	.row {
-		fill: rgb(from var(--accent) r g b / 0.2);
+		fill: none;
 		stroke: var(--accent);
 		stroke-width: 1.5;
 	}
