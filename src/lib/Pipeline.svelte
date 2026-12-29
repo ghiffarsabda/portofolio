@@ -148,33 +148,33 @@
 			<g
 				{@attach loop(4500, [
 					{ transform: 'translateX(66px)' },
-					{ transform: 'translateX(66px)', offset: 0.32, easing: EASE },
-					{ transform: 'none', offset: 0.41 },
+					{ transform: 'translateX(66px)', offset: 0.2, easing: EASE },
+					{ transform: 'none', offset: 0.29 },
 					{ transform: 'none' }
 				])}
 			>
-				<g class="page blurry" opacity="0" {@attach show(4500, 0, 0.28)}>{@render contents()}</g>
+				<g class="page blurry" opacity="0" {@attach show(4500, 0, 0.17)}>{@render contents()}</g>
 				<g {@attach show(4500, 0)}>
 					<g
 						class="clean"
 						{@attach loop(4500, [
 							{ clipPath: 'inset(0 100% 0 0)' },
-							{ clipPath: 'inset(0 100% 0 0)', offset: 0.09 },
-							{ clipPath: 'inset(0 0 0 0)', offset: 0.27 },
+							{ clipPath: 'inset(0 100% 0 0)', offset: 0.06 },
+							{ clipPath: 'inset(0 0 0 0)', offset: 0.16 },
 							{ clipPath: 'inset(0 0 0 0)' }
 						])}
 					>
 						{@render contents()}
 					</g>
 				</g>
-				<g opacity="0" {@attach show(4500, 0.05, 0.27)}>
+				<g opacity="0" {@attach show(4500, 0.02, 0.16)}>
 					<path
 						class="beam"
 						d="M6 2v186"
 						{@attach loop(4500, [
 							{ transform: 'none' },
-							{ transform: 'none', offset: 0.09 },
-							{ transform: 'translateX(156px)', offset: 0.27 },
+							{ transform: 'none', offset: 0.06 },
+							{ transform: 'translateX(156px)', offset: 0.16 },
 							{ transform: 'translateX(156px)' }
 						])}
 					/>
@@ -182,7 +182,7 @@
 			</g>
 			<!-- Chapter by chapter: its row, then its pages -->
 			{#each toc as [chapter], i}
-				{@const from = 0.44 + i * 0.13}
+				{@const from = 0.32 + i * 0.13}
 				{@const row = 76 + i * 36}
 				{@const top = 8 + i * 60}
 				<rect class="row" x="12" y={row - 13} width="144" height="26" {@attach show(4500, from)} />
