@@ -55,6 +55,8 @@
 	const live = <T,>(step: Promise<T>) => step.then((v) => (skipped ? new Promise<never>(() => {}) : v));
 	const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 	const sleep = (ms: number) => live(wait(ms));
+	/** Browsers may never call an animation finished once it's off screen, so this doesn't wait for long. */
+	const finished = (animation: Animation, duration: number) => Promise.race([animation.finished, wait(duration + 100)]);
 	const translate = (x: number, y: number) => `translate(${x}px, ${y}px)`;
 
 	/** A random point just outside the viewport. Beside it, if a point below would make the page taller. */
@@ -78,7 +80,7 @@
 		const to = translate(x, y);
 		Object.assign(agent, { x, y });
 		el.style.transform = to;
-		return el.animate({ transform: [from, to], ...extra }, { duration, easing }).finished;
+		return finished(el.animate({ transform: [from, to], ...extra }, { duration, easing }), duration);
 	}
 
 	/** Drag out a bounding box around `target`. `slow` stretches the timing. */
@@ -109,7 +111,7 @@
 			async carry(dx, dy, duration) {
 				el.style.opacity = '1';
 				el.style.color = ACCENT; // not part of the animation, so that can run on the GPU
-				await live(el.animate({ transform: [translate(dx, dy), translate(0, 0)] }, { duration, easing: EASE }).finished);
+				await live(finished(el.animate({ transform: [translate(dx, dy), translate(0, 0)] }, { duration, easing: EASE }), duration));
 				el.style.color = '';
 				el.animate([{ color: ACCENT }, {}], 175);
 			}
@@ -295,10 +297,12 @@
 			// Out of the area, so the card closes, and on to the company
 			const first = projectList.querySelector('.company button')!;
 			const c = first.getBoundingClientRect();
+			if (crews.length || c.top < 0 || c.bottom > innerHeight) return; // it would push what's being placed, or isn't in view
 			const there = glide(agent, c.left + Math.min(c.width / 2, 150), c.top + c.height / 2, 700);
 			await step(wait(200));
 			expanded = undefined;
 			await step(there);
+			if (crews.length) return;
 			show(first.querySelector('b')!.textContent!);
 			opened = true;
 			await step(wait(700));
