@@ -415,14 +415,18 @@
 		gap: 0.7rem;
 	}
 
-	/* Two tools fill the same height as three: 3 rows + 2 gaps - 2 rows (a row is 1.3em) */
+	/* Two tools fill the same height as three: 3 rows + 2 gaps - 2 rows (a row is 1.3em).
+	   That space is shared with the heading's 0.7rem gap, so the first row sits halfway. */
 	.stack section > ul {
 		--size: var(--two);
-		gap: calc(3.9em * var(--three) + 2 * var(--row-gap) - 2.6em * var(--two));
+		--space: calc(3.9em * var(--three) + 2 * var(--row-gap) - 2.6em * var(--two));
+		padding-top: calc((var(--space) - 0.7rem) / 2);
+		gap: calc((var(--space) + 0.7rem) / 2);
 	}
 
 	.stack section > ul.three {
 		--size: var(--three);
+		padding-top: 0;
 		gap: var(--row-gap);
 	}
 
