@@ -8,18 +8,6 @@ export const projects: { type: string; items: Project[] }[] = [
 		type: 'Company work',
 		items: [
 			{
-				name: 'Patali Coffee',
-				period: 'Apr 2026–now',
-				about: 'Software Engineer',
-				jobs: [
-					{
-						title: 'Software Engineer',
-						period: 'Apr 2026–now',
-						done: ['Built their ERP, synced in real time with their point of sale', 'Reworked purchasing and stock with clear segregation of duties']
-					}
-				]
-			},
-			{
 				name: 'Pratama Indomitra',
 				period: 'Jul–Sep 2026',
 				about: 'Researcher',
@@ -28,6 +16,18 @@ export const projects: { type: string; items: Project[] }[] = [
 						title: 'Researcher',
 						period: 'Jul–Sep 2026',
 						done: ['Studied tax compliance, ESG and women on boards across 900+ listed companies', 'Built the scrapers and RAG pipeline that read thousands of their reports']
+					}
+				]
+			},
+			{
+				name: 'Patali Coffee',
+				period: 'Apr–Jun 2026',
+				about: 'Software Engineer',
+				jobs: [
+					{
+						title: 'Software Engineer',
+						period: 'Apr–Jun 2026',
+						done: ['Built their ERP, synced in real time with their point of sale', 'Reworked purchasing and stock with clear segregation of duties']
 					}
 				]
 			},
