@@ -324,12 +324,22 @@
 	.stack {
 		position: absolute;
 		top: calc((100% - var(--h1-gap)) * var(--small) + 2 * var(--gap));
-		/* as wide as the shrunken name, unless that's too narrow for three columns */
-		width: max(100% * var(--small), min(100%, 17.5rem));
 		display: grid;
-		grid-template-columns: repeat(3, auto);
-		justify-content: space-between;
+		grid-template-columns: repeat(2, auto);
+		gap: 1.5rem clamp(1.25rem, 5.5vw, 2.5rem);
 		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
+	}
+
+	@media (min-width: 22rem) {
+		.stack {
+			grid-template-columns: repeat(3, auto);
+		}
+	}
+
+	@media (min-width: 53rem) {
+		.stack {
+			grid-template-columns: repeat(5, auto);
+		}
 	}
 
 	.stack :is(section, ul) {
