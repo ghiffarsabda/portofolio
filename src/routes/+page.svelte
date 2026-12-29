@@ -181,7 +181,7 @@
 	/** The same cursor marks out the stack area, then a small crew fills it in reading order. */
 	async function placeStack(agents: Agent[], box: HTMLElement) {
 		await drawBox(agents[0], box, stackList, 1.5);
-		const items = [...stackList.children].reverse() as HTMLElement[];
+		const items = [...stackList.querySelectorAll<HTMLElement>('h2, li')].reverse();
 		await Promise.all(
 			agents.map(async (agent, i) => {
 				await sleep(i * 60);
@@ -241,11 +241,18 @@
 			<span><b>cheap</b>.<canvas class="coins" aria-hidden="true"></canvas></span>
 		</p>
 	</main>
-	<ul bind:this={stackList} class:stacked aria-label="Tech stack">
-		{#each stack as { name, icon }}
-			<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{name}</li>
+	<div class="stack" class:stacked bind:this={stackList}>
+		{#each stack as { type, tools }}
+			<section>
+				<h2>{type}</h2>
+				<ul>
+					{#each tools as { name, icon }}
+						<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{name}</li>
+					{/each}
+				</ul>
+			</section>
 		{/each}
-	</ul>
+	</div>
 </div>
 
 {#if phase === 'playing'}
@@ -298,14 +305,11 @@
 
 	main {
 		transform-origin: 0 0;
-	}
-
-	main.small {
 		scale: var(--small);
 	}
 
 	/* Moved, not re-laid out, so the centred page doesn't jump */
-	main.small p {
+	main p {
 		translate: 0 calc(var(--gap) / var(--small) - var(--h1-gap));
 	}
 
@@ -317,18 +321,31 @@
 	}
 
 	/* Sits right under the shrunken design; main keeps its full-size layout box */
-	ul {
+	.stack {
 		position: absolute;
 		top: calc((100% - var(--h1-gap)) * var(--small) + 2 * var(--gap));
-		width: 100%;
+		/* as wide as the shrunken name, unless that's too narrow for three columns */
+		width: max(100% * var(--small), min(100%, 17.5rem));
+		display: grid;
+		grid-template-columns: repeat(3, auto);
+		justify-content: space-between;
+		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
+	}
+
+	.stack :is(section, ul) {
 		margin: 0;
 		padding: 0;
 		list-style: none;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(clamp(6rem, 26vw, 9rem), 1fr));
+		align-content: start;
 		justify-items: start;
-		gap: 1.1rem 0;
-		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
+		gap: 0.7rem;
+	}
+
+	h2 {
+		margin: 0;
+		font: inherit;
+		font-weight: 700;
 	}
 
 	li {
@@ -382,8 +399,17 @@
 	/* Hidden until the swarm has built it; visible straight away without JS or with reduced motion */
 	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
 		main:not(.done) :is(.name, p > span),
-		ul:not(.stacked) li {
+		.stack:not(.stacked) :is(h2, li) {
 			opacity: 0;
+		}
+
+		/* Full size until the cursor shrinks it */
+		main:not(.small) {
+			scale: 1;
+		}
+
+		main:not(.small) p {
+			translate: 0 0;
 		}
 	}
 
