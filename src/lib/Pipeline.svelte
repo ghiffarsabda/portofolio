@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { stack } from '#lib/stack.ts';
+
+	const python = stack.flatMap(({ tools }) => tools).find(({ name }) => name === 'Python')!;
+
 	const EASE = 'cubic-bezier(0.3, 0, 0.1, 1)';
 
 	// Which of the 100 chunks answer the question, only an illustration
@@ -112,13 +116,28 @@
 				</g>
 			</g>
 			<g {@attach shake(0.45, 1.5)}>
-				<rect class="box" x="100" y="10" width="100" height="74" rx="8" />
-				<text class="mid" x="150" y="58">extractor</text>
-				<circle class="roller" cx="150" cy="30" r="5" />
-				<circle class="error" cx="150" cy="30" r="5" {@attach show(BELT, 0.42, 0.56)} />
+				<rect class="machine" x="100" y="10" width="100" height="97" />
+				<text class="mid strong" x="150" y="84">extractor</text>
+				<g transform="translate(132 24) scale({36 / 24})">
+					<!-- Switches on while there's a file inside -->
+					<g
+						class="off"
+						{@attach loop(BELT, [
+							{ filter: 'grayscale(1)' },
+							{ filter: 'grayscale(1)', offset: 0.32 },
+							{ filter: 'grayscale(0)', offset: 0.35 },
+							{ filter: 'grayscale(0)', offset: 0.58 },
+							{ filter: 'grayscale(1)', offset: 0.61 },
+							{ filter: 'grayscale(1)' }
+						])}
+					>
+						<path fill={python.color} d={python.icon} />
+						{#each python.more ?? [] as [fill, d]}<path {fill} {d} />{/each}
+					</g>
+				</g>
 			</g>
-			<text class="name mid" x="45" y="126" {@attach show(BELT, 0.06, 0.38)}>ABCD_AnnualReport.pdf</text>
-			<text class="mid strong" x="255" y="126" {@attach show(BELT, 0.7, 0.9)}>no text</text>
+			<text class="name mid" x="45" y="128" {@attach show(BELT, 0.06, 0.38)}>ABCD_AnnualReport.pdf</text>
+			<text class="mid strong" x="255" y="128" {@attach show(BELT, 0.7, 0.9)}>no text</text>
 		</svg>
 	</li>
 	<li class="tile">
@@ -352,6 +371,15 @@
 
 	.roller {
 		fill: #555;
+	}
+
+	.machine {
+		fill: #505050;
+		stroke: #8a8a8a;
+	}
+
+	.off {
+		filter: grayscale(1);
 	}
 
 	.pdf {
