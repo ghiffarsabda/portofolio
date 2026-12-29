@@ -6,8 +6,13 @@
 
 	const EASE = 'cubic-bezier(0.3, 0, 0.1, 1)';
 
-	// Which of the 100 chunks answer the question, only an illustration
-	const relevant = [23, 24, 57, 81];
+	// Which of the 100 chunks answer the question, and who is on them. Made up, but 57 is their average
+	const relevant = [
+		{ index: 28, name: 'Budi', age: 52 },
+		{ index: 62, name: 'Siti', age: 58 },
+		{ index: 46, name: 'Agus', age: 61 }
+	];
+	const AGENT = 9000;
 	const toc = [
 		['Profile', '1-5'],
 		['Governance', '6-48'],
@@ -321,43 +326,125 @@
 	</li>
 	<li class="tile">
 		<strong>AI agents</strong>Turn the question into a search, then only read the chunks that matter. Saved us billions of tokens.
-		<svg class="scene" viewBox="0 0 300 214" aria-hidden="true" {@attach inView}>
-			<g {@attach show(9000, 0.02)}>
-				<rect class="box" x="6" y="6" width="212" height="30" rx="15" />
-				<text x="20" y="25">How old is the board?</text>
+		<svg class="scene agents" viewBox="0 0 300 190" aria-hidden="true" {@attach inView}>
+			<!-- The question in the middle, then up for the query, then both up for the chunks -->
+			<g
+				{@attach loop(AGENT, [
+					{ transform: 'translateY(78px)' },
+					{ transform: 'translateY(78px)', offset: 0.08, easing: EASE },
+					{ transform: 'translateY(61px)', offset: 0.12 },
+					{ transform: 'translateY(61px)', offset: 0.21, easing: EASE },
+					{ transform: 'none', offset: 0.26 },
+					{ transform: 'none' }
+				])}
+			>
+				<g {@attach show(AGENT, 0, 0.95)}>
+					<rect class="box" x="44" y="2" width="212" height="30" rx="15" />
+					<text class="mid" x="150" y="21">How old is the board?</text>
+				</g>
+				<g {@attach show(AGENT, 0.1, 0.95)}>
+					<rect class="code" x="6" y="38" width="288" height="30" rx="15" />
+					<text
+						class="query mid"
+						x="150"
+						y="57"
+						{@attach loop(AGENT, [
+							{ clipPath: 'inset(0 100% 0 0)' },
+							{ clipPath: 'inset(0 100% 0 0)', offset: 0.12, easing: 'steps(30)' },
+							{ clipPath: 'inset(0 0 0 0)', offset: 0.19 },
+							{ clipPath: 'inset(0 0 0 0)' }
+						])}>section:board AND (age OR born)</text
+					>
+				</g>
 			</g>
-			<g {@attach show(9000, 0.16)}>
-				<path class="wire" d="M24 40v12m-4-4 4 4 4-4" />
-				<rect class="code" x="6" y="58" width="288" height="30" rx="4" />
-				<text
-					class="query"
-					x="18"
-					y="77"
-					{@attach loop(9000, [
-						{ clipPath: 'inset(0 100% 0 0)' },
-						{ clipPath: 'inset(0 100% 0 0)', offset: 0.2, easing: 'steps(33)' },
-						{ clipPath: 'inset(0 0 0 0)', offset: 0.38 },
-						{ clipPath: 'inset(0 0 0 0)' }
-					])}>section:board AND (age OR born)</text
-				>
-			</g>
-			<g {@attach show(9000, 0.02)}>
+			<!-- Every chunk, scanned -->
+			<g opacity="0" {@attach show(AGENT, 0.24, 0.5)}>
 				{#each { length: 100 }, i}
-					{@const hit = relevant.indexOf(i)}
-					<rect
-						class={['chunk', hit >= 0 && 'match']}
-						x={6 + (i % 25) * 11.6}
-						y={106 + Math.floor(i / 25) * 14}
-						width="9.6"
-						height="12"
-						rx="1"
-						{@attach hit >= 0 && light(9000, 0.46 + hit * 0.05)}
-					/>
+					{@const hit = relevant.findIndex(({ index }) => index === i)}
+					<g {@attach hit >= 0 && shake(0.38 + hit * 0.02, 3, AGENT)}>
+						<rect
+							class="chunk"
+							x={6 + (i % 25) * 11.6}
+							y={96 + Math.floor(i / 25) * 14}
+							width="9.6"
+							height="12"
+							rx="1"
+							{@attach hit >= 0 && light(AGENT, 0.38 + hit * 0.02)}
+						/>
+					</g>
 				{/each}
+				<g {@attach show(AGENT, 0.25, 0.37)}>
+					<path
+						class="beam"
+						d="M4 88v70"
+						{@attach loop(AGENT, [
+							{ transform: 'none' },
+							{ transform: 'none', offset: 0.28 },
+							{ transform: 'translateX(292px)', offset: 0.37 },
+							{ transform: 'translateX(292px)' }
+						])}
+					/>
+				</g>
 			</g>
-			<g {@attach show(9000, 0.72)}>
-				<rect class="answer" x="138" y="176" width="156" height="30" rx="15" />
-				<text class="strong mid" x="216" y="195">57, on average</text>
+			<!-- The three that matter, opened up -->
+			{#each relevant as { index, name, age }, i}
+				{@const x = 56 + i * 94}
+				{@const closed = `translate(${10.8 + (index % 25) * 11.6 - x}px, ${Math.floor(index / 25) * 14 - 28}px) scale(0.12)`}
+				<g
+					class="doc"
+					opacity="0"
+					{@attach loop(AGENT, [
+						{ transform: closed, opacity: 0 },
+						{ transform: closed, opacity: 0, offset: 0.485 },
+						{ transform: closed, opacity: 1, offset: 0.49, easing: EASE },
+						{ transform: 'none', opacity: 1, offset: 0.55 },
+						{ transform: 'none', opacity: 1, offset: 0.7 },
+						{ transform: 'scale(0.9)', opacity: 0, offset: 0.73 },
+						{ transform: 'scale(0.9)', opacity: 0 }
+					])}
+				>
+					<rect class="sheet" x={x - 40} y="80" width="80" height="100" rx="3" />
+					<rect class="pdf" x={x - 44} y="85" width="22" height="12" rx="1.5" />
+					<text class="mid tag" x={x - 33} y="94">PDF</text>
+					<rect class="photo" x={x - 18} y="88" width="36" height="40" />
+					<circle class="person" cx={x} cy="102" r="7" />
+					<path class="person" d="M{x - 13} 128c0-20 26-20 26 0z" />
+					<text class="mid printed" {x} y="146">{name}</text>
+					<text class="mid printed" {x} y="167">Age {age}</text>
+					<rect class="row" x={x - 32} y="152" width="64" height="22" {@attach show(AGENT, 0.56 + i * 0.02)} />
+				</g>
+			{/each}
+			<!-- And the answer, typed out -->
+			<g {@attach show(AGENT, 0.71, 0.95)}>
+				<text
+					class="answer"
+					x="66"
+					y="135"
+					textLength="168"
+					{@attach loop(AGENT, [
+						{ clipPath: 'inset(0 100% 0 0)' },
+						{ clipPath: 'inset(0 100% 0 0)', offset: 0.75, easing: 'steps(14)' },
+						{ clipPath: 'inset(0 0 0 0)', offset: 0.83 },
+						{ clipPath: 'inset(0 0 0 0)' }
+					])}>57 on average.</text
+				>
+				<g
+					{@attach loop(AGENT, [
+						{ transform: 'translateX(-168px)' },
+						{ transform: 'translateX(-168px)', offset: 0.75, easing: 'steps(14)' },
+						{ transform: 'none', offset: 0.83 },
+						{ transform: 'none' }
+					])}
+				>
+					<rect
+						class="caret"
+						x="237"
+						y="118"
+						width="10"
+						height="21"
+						{@attach loop(900, [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }])}
+					/>
+				</g>
 			</g>
 		</svg>
 	</li>
@@ -530,7 +617,7 @@
 
 	.error,
 	.iris,
-	.answer {
+	.caret {
 		fill: var(--accent);
 	}
 
@@ -568,8 +655,7 @@
 		stroke-linejoin: round;
 	}
 
-	.match .sheet,
-	.chunk.match {
+	.match .sheet {
 		fill: var(--accent);
 	}
 
@@ -590,6 +676,31 @@
 		fill: var(--accent);
 	}
 
+	.photo {
+		fill: #b5b5b5;
+	}
+
+	.person {
+		fill: #5a5a5a;
+	}
+
+	.printed {
+		fill: #191919;
+		font-weight: 700;
+	}
+
+	.agents .tag {
+		fill: #fff;
+		font-size: 9px;
+		font-weight: 700;
+	}
+
+	.agents .answer {
+		fill: #fff;
+		font-size: 20px;
+		font-weight: 700;
+	}
+
 	.look {
 		fill: none;
 		stroke: var(--accent);
@@ -597,6 +708,7 @@
 	}
 
 	.thrown,
+	.doc,
 	.eye {
 		transform-box: fill-box;
 		transform-origin: center;
