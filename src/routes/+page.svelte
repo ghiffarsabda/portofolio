@@ -387,6 +387,9 @@
 				<ul in:fade={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade={{ duration: growth().duration * 0.1 }}>
 					{#each tool.uses ?? [] as use}<li>{use}</li>{/each}
 				</ul>
+				{#if tool.about}
+					<div class="about" in:fade={{ delay: growth().duration * 0.3, duration: growth().duration * 0.5 }} out:fade={{ duration: growth().duration * 0.1 }}>{tool.about}</div>
+				{/if}
 			</div>
 		{/if}
 	</div>
@@ -606,9 +609,17 @@
 		gap: 0.35rem 1.1rem;
 	}
 
+	.about {
+		grid-column: 1 / -1;
+		font-size: 0.9em;
+		line-height: 1.45;
+		color: #b5b5b5;
+		text-wrap: pretty;
+	}
+
 	@media (min-width: 56rem) {
 		.detail {
-			grid-template: 'logo name uses' auto / auto auto 1fr;
+			grid-template: 'logo name uses about' auto / auto auto auto 1fr;
 			column-gap: 0.9rem;
 		}
 
@@ -629,6 +640,11 @@
 			justify-content: start;
 			margin-left: 0.75rem;
 			font-size: 0.9em;
+		}
+
+		.about {
+			grid-column: about;
+			margin-left: 1.25rem;
 		}
 	}
 
