@@ -385,7 +385,7 @@
 		--two: 1;
 		--three: 0.9;
 		--uses: 0.9;
-		--row-gap: 0.4rem;
+		--row-gap: 0.3rem;
 	}
 
 	@media (min-width: 22.5rem) {
@@ -397,11 +397,11 @@
 	@media (min-width: 56rem) {
 		.stack {
 			grid-template-columns: repeat(5, auto);
-			column-gap: 1.7rem;
-			--two: 1.2;
+			column-gap: 2rem;
+			--two: 1.08;
 			--three: 0.88;
 			--uses: 0.85;
-			--row-gap: 0.5rem;
+			--row-gap: 0.35rem;
 		}
 	}
 
@@ -412,19 +412,24 @@
 		display: grid;
 		align-content: start;
 		justify-items: start;
-		gap: var(--row-gap);
 	}
 
-	/* Every gap is the same, heading included, and two tools are exactly as tall as three:
-	   2 logos + 1 gap = 3 rows (1.3em each) + 2 gaps. The em is the tool's own text size. */
+	/* Two tools are exactly as tall as three: the gap between them is what 3 small rows (1.3em)
+	   and their gaps leave after 2 logos (1.4em). Headings keep that same gap, so it's balanced. */
+	.stack section,
+	.stack section > ul {
+		gap: calc(3.9em * var(--three) + 2 * var(--row-gap) - 2.8em * var(--two));
+	}
+
 	.stack section > ul {
 		--size: var(--two);
-		--logo: calc((3.9em * var(--three) / var(--two) + var(--row-gap)) / 2);
+		--logo: 1.4em;
 	}
 
 	.stack section > ul.three {
 		--size: var(--three);
 		--logo: 1.3em;
+		gap: var(--row-gap);
 	}
 
 	section > ul > li {
