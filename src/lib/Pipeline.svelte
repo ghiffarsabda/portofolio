@@ -1,4 +1,5 @@
 <script lang="ts">
+	import docling from '#lib/assets/docling.svg';
 	import { stack } from '#lib/stack.ts';
 
 	const python = stack.flatMap(({ tools }) => tools).find(({ name }) => name === 'Python')!;
@@ -143,7 +144,7 @@
 	</li>
 	<li class="tile">
 		<strong>Docling + OCR</strong>Turns it into a clean .md file with a table of contents, on a rented GPU. Paid with Google Cloud's free $300 credit.
-		<svg class="scene toc" viewBox="0 0 300 190" aria-hidden="true" {@attach inView}>
+		<svg class="scene toc" viewBox="0 -20 300 210" aria-hidden="true" {@attach inView}>
 			<!-- Scanned in the middle, then moves over for its chapters -->
 			<g
 				{@attach loop(4500, [
@@ -168,16 +169,17 @@
 					</g>
 				</g>
 				<g opacity="0" {@attach show(4500, 0.02, 0.16)}>
-					<path
-						class="beam"
-						d="M6 2v186"
+					<g
 						{@attach loop(4500, [
 							{ transform: 'none' },
 							{ transform: 'none', offset: 0.06 },
 							{ transform: 'translateX(156px)', offset: 0.16 },
 							{ transform: 'translateX(156px)' }
 						])}
-					/>
+					>
+						<path class="beam" d="M6 2v186" />
+						<image href={docling} x="-7" y="-20" width="26" height="27" />
+					</g>
 				</g>
 			</g>
 			<!-- Chapter by chapter: its row, then its pages -->
@@ -189,7 +191,7 @@
 				<path
 					class="branch"
 					pathLength="1"
-					d="M156 {row}C178 {row} 170 {top + 33} 192 {top + 33}"
+					d="M156 {row}C174 {row} 166 {top + 33} 182 {top + 33}"
 					{@attach loop(4500, [
 						{ strokeDashoffset: 1 },
 						{ strokeDashoffset: 1, offset: from + 0.03, easing: EASE },
@@ -199,11 +201,12 @@
 						{ strokeDashoffset: 0, opacity: 0 }
 					])}
 				/>
-				<text class="strong" x="197" y={top + 10} {@attach show(4500, from + 0.06)}>{chapter}</text>
+				<image href={docling} x="180" y={top + 23} width="19" height="20" {@attach show(4500, from + 0.06)} />
+				<text class="strong" x="203" y={top + 10} {@attach show(4500, from + 0.06)}>{chapter}</text>
 				{#each { length: 4 }, j}
 					<g {@attach show(4500, from + 0.07 + j * 0.012)}>
-						<rect class="sheet" x={197 + j * 25} y={top + 18} width="21" height="30" rx="1.5" />
-						<path class="ink" d="M{201 + j * 25} {top + 26}h13m-13 6h13m-13 6h8" />
+						<rect class="sheet" x={203 + j * 24} y={top + 18} width="21" height="30" rx="1.5" />
+						<path class="ink" d="M{207 + j * 24} {top + 26}h13m-13 6h13m-13 6h8" />
 					</g>
 				{/each}
 			{/each}
