@@ -22,7 +22,7 @@ export const history: Record<string, History> = {
 		title: 'What I did in Pratama as a Researcher',
 		subtitle: "And how I collected 900+ IDX listed companies' quantitative and qualitative financial data over the past 10 years in less than 30 days.",
 		skills: ['Data collection', 'Web scraping', 'RAG', 'AI agents', 'OCR'],
-		stack: ['Python', 'DeepSeek', 'Agent Browser', 'Docling', 'Tantivy', 'Gemini', 'Google Cloud'],
+		stack: ['Python', 'Docling', 'Tantivy', 'Google Cloud'],
 		body: Pratama
 	},
 	'Patali Coffee': {
