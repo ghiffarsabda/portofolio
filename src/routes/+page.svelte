@@ -561,17 +561,17 @@
 		pointer-events: none;
 	}
 
-	/* Exactly covers the stack: logo on the left, what I use on the right */
+	/* Exactly covers the stack: logo and name, what I use, my note, all from one left edge */
 	.detail {
 		position: absolute;
 		inset: 0;
 		padding: 0 1.1rem;
 		display: grid;
-		grid-template: 'logo uses' auto 'name uses' auto / auto 1fr;
+		grid-template: 'logo name' auto 'uses uses' auto 'about about' auto / auto 1fr;
 		align-content: center;
 		align-items: center;
 		justify-items: start;
-		gap: 0.6rem 1.25rem;
+		gap: 0.8rem 0.65rem;
 	}
 
 	.card {
@@ -589,9 +589,8 @@
 
 	.big-logo {
 		grid-area: logo;
-		align-self: end;
-		width: 2.75rem;
-		height: 2.75rem;
+		width: 1.9rem;
+		height: 1.9rem;
 	}
 
 	.big-logo svg {
@@ -600,17 +599,21 @@
 
 	.detail strong {
 		grid-area: name;
-		align-self: start;
 		font-size: 1.3em;
 	}
 
 	.stack .detail ul {
 		grid-area: uses;
-		gap: 0.35rem 1.1rem;
+		justify-self: stretch;
+		/* Always three rows, so everything sits at the same height on every card */
+		grid-template-rows: repeat(3, 1.3em);
+		grid-auto-flow: column;
+		grid-auto-columns: calc(50% - 0.55rem);
+		gap: 0.3rem 1.1rem;
 	}
 
 	.about {
-		grid-column: 1 / -1;
+		grid-area: about;
 		max-width: 30.5ch; /* three rows for a note of up to about 80 characters */
 		font-size: 0.9em;
 		line-height: 1.45;
@@ -623,11 +626,13 @@
 	@media (width < 22.5rem) {
 		.detail {
 			padding: 0 0.9rem;
-			column-gap: 0.6rem;
 		}
 
-		.detail strong {
-			font-size: 1.1em;
+		/* Too narrow for two columns, but tall enough for one */
+		.stack .detail ul {
+			grid-template-rows: none;
+			grid-auto-flow: row;
+			grid-auto-columns: auto;
 		}
 	}
 
@@ -639,25 +644,18 @@
 		}
 
 		.big-logo {
-			align-self: center;
 			width: 3rem;
 			height: 3rem;
 		}
 
-		.detail strong {
-			align-self: center;
-			font-size: 1.3em;
-		}
-
 		.stack .detail ul {
 			grid-template-rows: repeat(3, auto);
-			grid-auto-flow: column;
-			justify-content: start;
+			grid-auto-columns: auto;
+			gap: 0.35rem 1.1rem;
 			font-size: 0.9em;
 		}
 
 		.about {
-			grid-column: about;
 			width: 30.5ch; /* so every note starts at the same spot */
 		}
 	}
