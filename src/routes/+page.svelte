@@ -336,7 +336,7 @@
 	}
 
 	/** Any key jumps to the finished page; browser shortcuts still work as usual. */
-	function skip(e: KeyboardEvent) {
+	function onkeydown(e: KeyboardEvent) {
 		scare?.();
 		if (e.key === 'Escape') {
 			expanded = undefined;
@@ -344,6 +344,17 @@
 		}
 		if (stacked || e.ctrlKey || e.metaKey || e.altKey) return;
 		if (e.key === ' ') e.preventDefault(); // don't scroll
+		skip();
+	}
+
+	/** So does a tap, which then does nothing else. A swipe isn't cancelable, and just scrolls. */
+	function ontouchend(e: TouchEvent) {
+		if (stacked || !e.cancelable) return;
+		e.preventDefault();
+		skip();
+	}
+
+	function skip() {
 		skipped = true;
 		for (const animation of document.getAnimations()) {
 			if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish(); // loops can't finish
@@ -387,7 +398,8 @@
 </script>
 
 <svelte:window
-	onkeydown={skip}
+	{onkeydown}
+	{ontouchend}
 	onwheel={() => scare?.()}
 	onpointerdown={(e) => {
 		scare?.();
