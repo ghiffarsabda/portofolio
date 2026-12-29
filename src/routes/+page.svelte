@@ -618,6 +618,18 @@
 		text-wrap: balance;
 	}
 
+	/* The narrowest phones, where the stack has only two columns */
+	@media (width < 22.5rem) {
+		.detail {
+			padding: 0 0.9rem;
+			column-gap: 0.6rem;
+		}
+
+		.detail strong {
+			font-size: 1.1em;
+		}
+	}
+
 	@media (min-width: 56rem) {
 		.detail {
 			/* The same space on both sides of the list */
