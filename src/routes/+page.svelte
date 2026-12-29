@@ -54,12 +54,12 @@
 
 	const move = (...args: Parameters<typeof glide>) => live(glide(...args));
 
-	function glide(agent: Agent, x: number, y: number, duration: number, easing = EASE) {
+	function glide(agent: Agent, x: number, y: number, duration: number, easing = EASE, extra: PropertyIndexedKeyframes = {}) {
 		const from = translate(agent.x, agent.y);
 		const to = translate(x, y);
 		Object.assign(agent, { x, y });
 		(agent.el as HTMLElement).style.transform = to;
-		return agent.el.animate({ transform: [from, to] }, { duration, easing }).finished;
+		return agent.el.animate({ transform: [from, to], ...extra }, { duration, easing }).finished;
 	}
 
 	/** Drag out a bounding box around `target`. `slow` stretches the timing. */
@@ -168,41 +168,36 @@
 		await live(coinStacks(cheap));
 	}
 
-	/** One cursor selects everything and drags the corner in, making room underneath. */
+	/** One cursor selects everything and drags it diagonally into the top left corner, making room underneath. */
 	async function shrink(agent: Agent, box: HTMLElement) {
 		await drawBox(agent, box, main);
 		select = 'selected';
 		await sleep(150);
 
 		const { width, height } = main.getBoundingClientRect();
+		const before = page.getBoundingClientRect().top;
 		const scale = Number(getComputedStyle(main).getPropertyValue('--small'));
-		small = true;
+		small = raised = true;
 		await tick();
+		const lift = before - page.getBoundingClientRect().top;
 		// The subtitle also moves down a little, so the box shrinks less in height
 		const drop = parseFloat(getComputedStyle(subtitle).translate.split(' ')[1]);
 		const [dx, dy] = [width * (1 - scale), height * (1 - scale) - drop * scale];
-		const timing = { duration: 400, easing: EASE };
-		const from = { width: box.style.width, height: box.style.height };
-		const to = { width: `${parseFloat(from.width) - dx}px`, height: `${parseFloat(from.height) - dy}px` };
-		main.animate({ scale: [1, scale] }, timing);
-		subtitle.animate({ translate: ['0 0', `0 ${drop}px`] }, timing);
+		const timing = { duration: 600, easing: EASE };
+		const { top, width: w, height: h } = box.style;
+		const to = {
+			top: `${parseFloat(top) - lift}px`,
+			width: `${parseFloat(w) - dx}px`,
+			height: `${parseFloat(h) - dy}px`
+		};
+		// Invisible, but it keeps these off the compositor, where they'd run ahead of the resizing box
+		const inStep = { outlineOffset: ['0px', '1px'] };
+		page.animate({ translate: [`0 ${lift}px`, '0 0'], ...inStep }, timing);
+		main.animate({ scale: [1, scale], ...inStep }, timing);
+		subtitle.animate({ translate: ['0 0', `0 ${drop}px`], ...inStep }, timing);
+		box.animate([{ top, width: w, height: h }, to], timing);
 		Object.assign(box.style, to);
-		box.animate([from, to], timing);
-		await move(agent, agent.x - dx, agent.y - dy, timing.duration);
-		await sleep(75);
-
-		// Then grab the middle and drag it all up to the top of the page
-		const r = box.getBoundingClientRect();
-		await move(agent, r.left + r.width / 2, r.top + r.height / 2, 125);
-		const before = page.getBoundingClientRect().top;
-		raised = true;
-		await tick();
-		const lift = before - page.getBoundingClientRect().top;
-		const drag = { duration: 300, easing: EASE };
-		page.animate({ translate: [`0 ${lift}px`, '0 0'] }, drag);
-		box.style.top = `${r.top - lift}px`;
-		box.animate({ top: [`${r.top}px`, box.style.top] }, drag);
-		await move(agent, agent.x, agent.y - lift, drag.duration);
+		await move(agent, agent.x - dx, agent.y - dy - lift, timing.duration, EASE, inStep);
 		await sleep(75);
 
 		box.animate({ opacity: [1, 0] }, { duration: 60, fill: 'forwards' });
