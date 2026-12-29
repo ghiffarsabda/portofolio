@@ -410,24 +410,21 @@
 						/>
 					</g>
 				</g>
-				<!-- The three that matter, opened up and then attached to the answer -->
+				<!-- The three that matter, opened up -->
 				{#each relevant as { index, name, age }, i}
 					{@const x = 56 + i * 94}
 					{@const closed = `translate(${10.8 + (index % 25) * 11.6 - x}px, ${Math.floor(index / 25) * 14 - 28}px) scale(0.12)`}
-					{@const attached = `translate(${60 + i * 48 - x}px, 20px) scale(0.5)`}
 					<g
 						class="doc"
-						style:transform={attached}
+						opacity="0"
 						{@attach loop(AGENT, [
 							{ transform: closed, opacity: 0 },
 							{ transform: closed, opacity: 0, offset: 0.515 },
 							{ transform: closed, opacity: 1, offset: 0.52, easing: EASE },
 							{ transform: 'none', opacity: 1, offset: 0.58 },
-							{ transform: 'none', offset: 0.72, easing: EASE },
-							{ transform: attached, offset: 0.77 },
-							{ transform: attached, opacity: 1, offset: 0.95 },
-							{ transform: attached, opacity: 0, offset: 0.99 },
-							{ transform: attached, opacity: 0 }
+							{ transform: 'none', opacity: 1, offset: 0.75 },
+							{ transform: 'scale(0.9)', opacity: 0, offset: 0.78 },
+							{ transform: 'scale(0.9)', opacity: 0 }
 						])}
 					>
 						<rect class="sheet" x={x - 40} y="80" width="80" height="100" rx="3" />
@@ -436,36 +433,36 @@
 						<path class="person" d="M{x - 13} 128c0-20 26-20 26 0z" />
 						<text class="mid printed" {x} y="146">{name}</text>
 						<text class="mid printed" {x} y="167">Age {age}</text>
-						<rect class="row" x={x - 32} y="152" width="64" height="22" {@attach show(AGENT, 0.59 + i * 0.02, 0.95)} />
+						<rect class="row" x={x - 32} y="152" width="64" height="22" {@attach show(AGENT, 0.59 + i * 0.04)} />
 					</g>
 				{/each}
 				<!-- And the answer, typed out -->
-				<g {@attach show(AGENT, 0.75, 0.95)}>
-					<image href={deepseek} x="6" y="91" width="27" height="20" />
+				<g {@attach show(AGENT, 0.77, 0.95)}>
+					<image href={deepseek} x="6" y="116" width="27" height="20" />
 					<text
 						class="answer"
 						x="40"
-						y="108"
+						y="133"
 						textLength="168"
 						{@attach loop(AGENT, [
 							{ clipPath: 'inset(0 100% 0 0)' },
-							{ clipPath: 'inset(0 100% 0 0)', offset: 0.79, easing: 'steps(14)' },
-							{ clipPath: 'inset(0 0 0 0)', offset: 0.87 },
+							{ clipPath: 'inset(0 100% 0 0)', offset: 0.81, easing: 'steps(14)' },
+							{ clipPath: 'inset(0 0 0 0)', offset: 0.88 },
 							{ clipPath: 'inset(0 0 0 0)' }
 						])}>57 on average.</text
 					>
 					<g
 						{@attach loop(AGENT, [
 							{ transform: 'translateX(-168px)' },
-							{ transform: 'translateX(-168px)', offset: 0.79, easing: 'steps(14)' },
-							{ transform: 'none', offset: 0.87 },
+							{ transform: 'translateX(-168px)', offset: 0.81, easing: 'steps(14)' },
+							{ transform: 'none', offset: 0.88 },
 							{ transform: 'none' }
 						])}
 					>
 						<rect
 							class="caret"
 							x="211"
-							y="91"
+							y="116"
 							width="10"
 							height="21"
 							{@attach loop(900, [{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }])}
@@ -720,6 +717,10 @@
 	.printed {
 		fill: #191919;
 		font-weight: 700;
+	}
+
+	.agents .row {
+		stroke: #fff;
 	}
 
 	.agents .answer {
