@@ -18,6 +18,8 @@
 	let small = $state(false);
 	let stacked = $state(false);
 	let skipped = $state(false);
+	let opened = $state(''); // clicked
+	let hovered = $state(''); // under a mouse, not a finger
 	let stackList: HTMLElement;
 	let main: HTMLElement;
 	let selection = $state<HTMLElement>();
@@ -184,7 +186,7 @@
 	/** The same cursor marks out the stack area, then a small crew fills it in reading order. */
 	async function placeStack(agents: Agent[], box: HTMLElement) {
 		await drawBox(agents[0], box, stackList, 1.5);
-		const items = [...stackList.querySelectorAll<HTMLElement>('h2, li')].reverse();
+		const items = [...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].reverse();
 		await Promise.all(
 			agents.map(async (agent, i) => {
 				await sleep(i * 60);
@@ -262,8 +264,25 @@
 			<section>
 				<h2>{type}</h2>
 				<ul>
-					{#each tools as { name, color, icon, icon2, color2 }}
-						<li><svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#if icon2}<path fill={color2} d={icon2} />{/if}</svg>{name}</li>
+					{#each tools as { name, color, icon, icon2, color2, uses }}
+						{#snippet label()}
+							<svg fill={color} viewBox="0 0 24 24" aria-hidden="true"><path d={icon} />{#if icon2}<path fill={color2} d={icon2} />{/if}</svg>{name}
+						{/snippet}
+						{#if uses}
+							{@const open = opened === name || hovered === name}
+							<li
+								class:open
+								onpointerenter={(e) => e.pointerType === 'mouse' && (hovered = name)}
+								onpointerleave={() => (hovered = '')}
+							>
+								<button class="tool" aria-expanded={open} onclick={() => (opened = opened === name ? '' : name)}>
+									{@render label()}<span class="sign" aria-hidden="true"></span>
+								</button>
+								<div class="uses"><ul>{#each uses as use}<li>{use}</li>{/each}</ul></div>
+							</li>
+						{:else}
+							<li><div class="tool">{@render label()}</div></li>
+						{/if}
 					{/each}
 				</ul>
 			</section>
@@ -342,17 +361,17 @@
 		top: calc((100% - var(--h1-gap)) * var(--small) + 2 * var(--gap));
 		display: grid;
 		grid-template-columns: repeat(2, auto);
-		gap: 1.5rem clamp(1.25rem, 5.5vw, 2.5rem);
+		gap: 1.5rem clamp(1rem, 4.4vw, 2.5rem);
 		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
 	}
 
-	@media (min-width: 22rem) {
+	@media (min-width: 22.5rem) {
 		.stack {
 			grid-template-columns: repeat(3, auto);
 		}
 	}
 
-	@media (min-width: 53rem) {
+	@media (min-width: 56rem) {
 		.stack {
 			grid-template-columns: repeat(5, auto);
 		}
@@ -374,15 +393,70 @@
 		font-weight: 700;
 	}
 
-	li {
+	.tool {
 		display: flex;
 		align-items: center;
 		gap: 0.55em;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
 	}
 
-	li svg {
+	button.tool {
+		cursor: pointer;
+	}
+
+	.tool svg {
 		width: 1.25em;
 		height: 1.25em;
+	}
+
+	.sign {
+		margin-left: -0.2em;
+		opacity: 0.5;
+	}
+
+	.sign::before {
+		content: '+';
+	}
+
+	.uses {
+		display: grid;
+		grid-template-rows: 0fr;
+		visibility: hidden;
+		contain: inline-size; /* long names don't widen the column */
+		transition: 0.25s ease;
+		transition-property: grid-template-rows, visibility;
+	}
+
+	.stack .uses ul {
+		min-height: 0;
+		overflow-x: visible;
+		overflow-y: clip;
+		gap: 0.3rem;
+		padding-left: 1.8em; /* lines up with the tool's name */
+		color: rgb(255 255 255 / 0.65);
+	}
+
+	.uses li:first-child {
+		margin-top: 0.5rem;
+	}
+
+	.open .uses {
+		grid-template-rows: 1fr;
+		visibility: visible;
+	}
+
+	.open .sign::before {
+		content: '−';
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.uses {
+			transition: none;
+		}
 	}
 
 	h1 {
@@ -426,6 +500,10 @@
 		main:not(.done) :is(.name, p > span),
 		.stack:not(.stacked) :is(h2, li) {
 			opacity: 0;
+		}
+
+		.stack:not(.stacked) {
+			pointer-events: none;
 		}
 
 		/* Full size until the cursor shrinks it */
