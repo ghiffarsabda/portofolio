@@ -61,7 +61,7 @@
 	<strong>And then there comes the hard part</strong>
 	{#if !brief}<span class="line">The other 16</span>{/if}
 	<div>
-		{brief ? `Not out there, or way over our budget. So, out of the annual reports it is. Then we faced a wall.` : `A lot of these don't exist anywhere openly. Even if they do, they're paid and over our budget. So we had to get them ourselves, out of annual and sustainability reports. Unfortunately, we faced a wall.`}
+		{brief ? `Remaining data does not already exist. We extract it from annual reports ourselves then faced a wall.` : `A lot of these don't exist anywhere openly. Even if they do, they're paid and over our budget. So we had to get them ourselves, out of annual and sustainability reports. Unfortunately, we faced a wall.`}
 	</div>
 	<div class="tile">
 		<strong>What IDX has, vs. what we need</strong>
