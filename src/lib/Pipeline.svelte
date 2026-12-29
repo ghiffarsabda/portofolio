@@ -7,7 +7,11 @@
 
 	// Which of the 100 chunks answer the question, only an illustration
 	const relevant = [23, 24, 57, 81];
-	const toc = ['Profile', 'Board', 'Finance', 'Taxes'];
+	const toc = [
+		['Profile', '1-5'],
+		['Governance', '6-48'],
+		['Financials', '49-96']
+	];
 
 	/** Loops an element. The drawings are laid out as they end up, for whoever prefers no motion */
 	const loop = (duration: number, frames: Keyframe[]) => (el: Element) => {
@@ -73,16 +77,13 @@
 	</g>
 {/snippet}
 
-{#snippet report()}
-	<rect class="sheet" x="75" y="10" width="150" height="170" rx="3" />
-	<rect class="found" x="87" y="24" width="126" height="26" />
-	<rect class="found" x="87" y="62" width="126" height="46" />
-	<rect class="found" x="87" y="120" width="126" height="46" />
-	<text class="strong" x="94" y="41">Annual report</text>
-	<text x="94" y="81">Board members</text>
-	<text x="94" y="98">Name, age</text>
-	<text x="94" y="139">Income tax</text>
-	<text x="94" y="156">Cash paid</text>
+{#snippet contents()}
+	<rect class="sheet" x="6" y="10" width="156" height="170" rx="3" />
+	<text class="strong" x="16" y="42">Table of Contents</text>
+	{#each toc as [chapter, pages], i}
+		<text x="20" y={80 + i * 36}>{chapter}</text>
+		<text class="end" x="148" y={80 + i * 36}>{pages}</text>
+	{/each}
 {/snippet}
 
 <ol>
@@ -142,60 +143,67 @@
 	</li>
 	<li class="tile">
 		<strong>Docling + OCR</strong>Turns it into a clean .md file with a table of contents, on a rented GPU. Paid with Google Cloud's free $300 credit.
-		<svg class="scene" viewBox="0 0 300 190" aria-hidden="true" {@attach inView}>
-			<!-- Scan the page -->
-			<g opacity="0" {@attach show(9000, 0, 0.42)}>
-				<g class="page blurry">{@render report()}</g>
-				<g
-					class="page clean"
-					{@attach loop(9000, [
-						{ clipPath: 'inset(0 100% 0 0)' },
-						{ clipPath: 'inset(0 100% 0 0)', offset: 0.1 },
-						{ clipPath: 'inset(0 0 0 0)', offset: 0.32 },
-						{ clipPath: 'inset(0 0 0 0)' }
-					])}
-				>
-					{@render report()}
+		<svg class="scene toc" viewBox="0 0 300 190" aria-hidden="true" {@attach inView}>
+			<!-- Scanned in the middle, then moves over for its chapters -->
+			<g
+				{@attach loop(10000, [
+					{ transform: 'translateX(66px)' },
+					{ transform: 'translateX(66px)', offset: 0.32, easing: EASE },
+					{ transform: 'none', offset: 0.41 },
+					{ transform: 'none' }
+				])}
+			>
+				<g class="page blurry" opacity="0" {@attach show(10000, 0, 0.28)}>{@render contents()}</g>
+				<g {@attach show(10000, 0)}>
+					<g
+						class="clean"
+						{@attach loop(10000, [
+							{ clipPath: 'inset(0 100% 0 0)' },
+							{ clipPath: 'inset(0 100% 0 0)', offset: 0.09 },
+							{ clipPath: 'inset(0 0 0 0)', offset: 0.27 },
+							{ clipPath: 'inset(0 0 0 0)' }
+						])}
+					>
+						{@render contents()}
+					</g>
 				</g>
-				<g {@attach show(9000, 0.06, 0.32)}>
+				<g opacity="0" {@attach show(10000, 0.05, 0.27)}>
 					<path
 						class="beam"
-						d="M75 2v186"
-						{@attach loop(9000, [
+						d="M6 2v186"
+						{@attach loop(10000, [
 							{ transform: 'none' },
-							{ transform: 'none', offset: 0.1 },
-							{ transform: 'translateX(150px)', offset: 0.32 },
-							{ transform: 'translateX(150px)' }
+							{ transform: 'none', offset: 0.09 },
+							{ transform: 'translateX(156px)', offset: 0.27 },
+							{ transform: 'translateX(156px)' }
 						])}
 					/>
 				</g>
 			</g>
-			<!-- Its table of contents, and the pages under each chapter -->
-			<g {@attach show(9000, 0.46)}>
-				<rect class="box" x="6" y="10" width="104" height="170" rx="8" />
-				<text class="strong" x="18" y="34">Contents</text>
-			</g>
-			{#each toc as chapter, i}
-				{@const y = 60 + i * 32}
-				{@const to = 28 + i * 45}
-				<text x="18" {y} {@attach show(9000, 0.5 + i * 0.02)}>{i + 1} {chapter}</text>
+			<!-- Chapter by chapter: its row, then its pages -->
+			{#each toc as [chapter], i}
+				{@const from = 0.44 + i * 0.13}
+				{@const row = 76 + i * 36}
+				{@const top = 8 + i * 60}
+				<rect class="row" x="12" y={row - 13} width="144" height="26" {@attach show(10000, from)} />
 				<path
 					class="branch"
 					pathLength="1"
-					d="M110 {y - 4}C150 {y - 4} 145 {to} 185 {to}"
-					{@attach loop(9000, [
+					d="M156 {row}C178 {row} 170 {top + 33} 192 {top + 33}"
+					{@attach loop(10000, [
 						{ strokeDashoffset: 1 },
-						{ strokeDashoffset: 1, offset: 0.6 + i * 0.03, easing: EASE },
-						{ strokeDashoffset: 0, offset: 0.68 + i * 0.03 },
+						{ strokeDashoffset: 1, offset: from + 0.03, easing: EASE },
+						{ strokeDashoffset: 0, offset: from + 0.08 },
 						{ strokeDashoffset: 0, opacity: 1, offset: 0.94 },
 						{ strokeDashoffset: 0, opacity: 0, offset: 0.98 },
 						{ strokeDashoffset: 0, opacity: 0 }
 					])}
 				/>
+				<text class="strong" x="197" y={top + 10} {@attach show(10000, from + 0.06)}>{chapter}</text>
 				{#each { length: 4 }, j}
-					<g {@attach show(9000, 0.67 + i * 0.03 + j * 0.012)}>
-						<rect class="sheet" x={191 + j * 27} y={to - 15} width="22" height="30" rx="1.5" />
-						<path class="ink" d="M{195 + j * 27} {to - 7}h14m-14 6h14m-14 6h9" />
+					<g {@attach show(10000, from + 0.07 + j * 0.012)}>
+						<rect class="sheet" x={197 + j * 25} y={top + 18} width="21" height="30" rx="1.5" />
+						<path class="ink" d="M{201 + j * 25} {top + 26}h13m-13 6h13m-13 6h8" />
 					</g>
 				{/each}
 			{/each}
@@ -403,6 +411,10 @@
 		.belt text {
 			font-size: 16px;
 		}
+
+		.toc text {
+			font-size: 13px;
+		}
 	}
 
 	.strong {
@@ -412,6 +424,10 @@
 
 	.mid {
 		text-anchor: middle;
+	}
+
+	.end {
+		text-anchor: end;
 	}
 
 	.sheet {
@@ -461,9 +477,10 @@
 		stroke-linecap: round;
 	}
 
-	.found {
-		fill: none;
-		stroke: #555;
+	.row {
+		fill: rgb(from var(--accent) r g b / 0.2);
+		stroke: var(--accent);
+		stroke-width: 1.5;
 	}
 
 	.page.blurry text {
@@ -473,10 +490,6 @@
 	.clean .sheet {
 		fill: #1f1f1f;
 		stroke: #555;
-	}
-
-	.clean .found {
-		stroke: var(--accent);
 	}
 
 	.beam {
