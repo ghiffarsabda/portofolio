@@ -1,16 +1,17 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { fade } from 'svelte/transition';
 	// Canva SVG export, trimmed to the lettering
 	import name from '#lib/assets/name.svg?raw';
-	import { tiles, VIEW_BOX } from '#lib/name-tiles.ts';
 	import { barChart, coinStacks, flowerPop } from '#lib/pixel-effects.ts';
 	import { CARD_DURATION, cardEase, shove } from '#lib/shove.ts';
 	import { stack, type Tool } from '#lib/stack.ts';
+	import { swarmCanvas } from '#lib/swarm-canvas.ts';
 
-	type Agent = { el: Element; x: number; y: number };
-	type Box = HTMLElement | SVGElement;
+	/** A cursor: an element, or one drawn on the swarm's canvas */
+	type Agent = { x: number; y: number; el?: Element; fly?: ReturnType<ReturnType<typeof swarmCanvas>['cursor']> };
+	/** Something to place: where it goes, and what to do when it's carried there from (dx, dy) away */
+	type Item = { r: DOMRect; carry: (dx: number, dy: number, duration: number) => void };
 
 	const AGENTS = 20;
 	const ACCENT = '#ff4800';
@@ -30,7 +31,7 @@
 	let selection = $state<HTMLElement>();
 	let heading: HTMLElement;
 	let subtitle: HTMLElement;
-	let tileLayer = $state<SVGSVGElement>();
+	let swarm = $state<HTMLCanvasElement>();
 	let overlay = $state<HTMLElement>();
 	let haunting = $state(false);
 	let ghost = $state<HTMLElement>();
@@ -55,11 +56,17 @@
 	const move = (...args: Parameters<typeof glide>) => live(glide(...args));
 
 	function glide(agent: Agent, x: number, y: number, duration: number, easing = EASE, extra: PropertyIndexedKeyframes = {}) {
+		const start = { x: agent.x, y: agent.y };
+		if (agent.fly) {
+			Object.assign(agent, { x, y });
+			return agent.fly(start, x, y, duration);
+		}
+		const el = agent.el as HTMLElement;
 		const from = translate(agent.x, agent.y);
 		const to = translate(x, y);
 		Object.assign(agent, { x, y });
-		(agent.el as HTMLElement).style.transform = to;
-		return agent.el.animate({ transform: [from, to], ...extra }, { duration, easing }).finished;
+		el.style.transform = to;
+		return el.animate({ transform: [from, to], ...extra }, { duration, easing }).finished;
 	}
 
 	/** Drag out a bounding box around `target`. `slow` stretches the timing. */
@@ -83,52 +90,51 @@
 		await move(agent, left + width, top + height, 350 * slow);
 	}
 
-	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. */
-	async function place(agent: Agent, el: Box, unit: number) {
-		const r = el.getBoundingClientRect();
+	/** Measured all at once: doing it one by one between animations makes phones stutter. */
+	const measure = (els: HTMLElement[]): Item[] =>
+		els.map((el) => ({
+			r: el.getBoundingClientRect(),
+			async carry(dx, dy, duration) {
+				el.style.opacity = '1';
+				el.style.color = ACCENT; // not part of the animation, so that can run on the GPU
+				await live(el.animate({ transform: [translate(dx, dy), translate(0, 0)] }, { duration, easing: EASE }).finished);
+				el.style.color = '';
+				el.animate({ color: [ACCENT, '#fff'] }, 175);
+			}
+		}));
+
+	/** Pick an item up near its slot and drag it home. */
+	async function place(agent: Agent, { r, carry }: Item) {
 		const [cx, cy] = [r.left + r.width / 2, r.top + r.height / 2];
 		const x = clamp(cx + rand(-180, 180), innerWidth);
 		const y = clamp(cy + rand(90, 220) * (Math.random() < 0.5 ? -1 : 1), innerHeight);
 		await move(agent, x, y, rand(70, 120));
 
 		const duration = rand(130, 200);
-		el.style.opacity = '1';
-		el.animate(
-			{
-				transform: [translate((x - cx) / unit, (y - cy) / unit), translate(0, 0)],
-				color: [ACCENT, ACCENT]
-			},
-			{ duration, easing: EASE }
-		);
+		carry(x - cx, y - cy, duration);
 		await move(agent, cx, cy, duration);
-		el.animate({ color: [ACCENT, '#fff'] }, 175);
 	}
 
-	async function play(tileLayer: SVGSVGElement, overlay: HTMLElement) {
-		const agents: Agent[] = [...overlay.querySelectorAll('.cursor')].map((el) => {
-			const agent = { el, ...offscreen() };
-			(el as HTMLElement).style.transform = translate(agent.x, agent.y);
-			return agent;
-		});
+	async function play(canvas: HTMLCanvasElement, overlay: HTMLElement) {
+		const { blocks, cursor } = swarmCanvas(canvas, heading.querySelector('.name')!.getBoundingClientRect(), ACCENT);
+		const agents: Agent[] = Array.from({ length: AGENTS }, () => ({ fly: cursor(), ...offscreen() }));
 		const [nameBox, subtitleBox] = overlay.querySelectorAll<HTMLElement>('.box');
-		const blocks = [...tileLayer.children] as SVGElement[];
 		blocks.sort(() => Math.random() - 0.5);
-		const words = [...subtitle.querySelectorAll<HTMLElement>(':scope > span')].reverse();
-		const unit = tileLayer.getBoundingClientRect().width / 1420;
+		const words = measure([...subtitle.querySelectorAll<HTMLElement>(':scope > span')].reverse());
 
 		const nameReady = drawBox(agents[0], nameBox, heading);
 		const subtitleReady = sleep(175).then(() => drawBox(agents[1], subtitleBox, subtitle));
 
 		const work = agents.map(async (agent, i) => {
-			let el: Box | undefined;
+			let item: Item | undefined;
 			// Agents 1 and 2 set the subtitle, then help with the name.
 			if (i === 1 || i === 2) {
 				await subtitleReady;
-				while ((el = words.pop())) await place(agent, el, 1);
+				while ((item = words.pop())) await place(agent, item);
 			}
 			await nameReady;
 			if (i > 2) await sleep(rand(0, 200));
-			while ((el = blocks.pop())) await place(agent, el, unit);
+			while ((item = blocks.pop())) await place(agent, item);
 		});
 		// Each cursor leaves as soon as it runs out of work
 		work.forEach(async (job, i) => {
@@ -205,13 +211,13 @@
 
 	/** The same cursor marks out the stack area, then a small crew fills it in reading order. */
 	async function placeStack(agents: Agent[], box: HTMLElement) {
+		const items = measure([...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].reverse());
 		await drawBox(agents[0], box, stackList);
-		const items = [...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].reverse();
 		await Promise.all(
 			agents.map(async (agent, i) => {
 				await sleep(i * 60);
-				let el: HTMLElement | undefined;
-				while ((el = items.pop())) await place(agent, el, 1);
+				let item: Item | undefined;
+				while ((item = items.pop())) await place(agent, item);
 				const exit = offscreen();
 				await move(agent, exit.x, exit.y, 400);
 			})
@@ -277,7 +283,7 @@
 		if (!expanded) return;
 		const { from } = expanded;
 		const others = [...stackList.querySelectorAll<HTMLElement>('h2, section > ul > li')].filter((el) => !el.contains(from));
-		const release = shove(others, from.getBoundingClientRect(), card.getBoundingClientRect(), prefersReducedMotion.current);
+		const release = shove(others, from, from.getBoundingClientRect(), card.getBoundingClientRect(), prefersReducedMotion.current);
 		// They slide back as soon as it starts closing; the tool itself returns when the card lands on it
 		from.style.opacity = '0';
 		const fill = card.querySelector('.card')!;
@@ -296,6 +302,9 @@
 				`left: ${x * u}px; top: ${y * u}px; transform-origin: 0 0; transform: scale(${scale + (1 - scale) * t})`
 		};
 	}
+
+	/** svelte/transition's fade, minus reading the element's style, which made phones hitch. */
+	const fade = (_: Element, options: { delay?: number; duration: number }) => ({ ...options, css: (t: number) => `opacity: ${t}` });
 
 	/** Like grow, but by moving the edges, so the corners keep their shape. */
 	function growCard(node: Element, from: Element) {
@@ -316,6 +325,7 @@
 		if (e.key === ' ') e.preventDefault(); // don't scroll
 		skipped = true;
 		for (const animation of document.getAnimations()) animation.finish();
+		for (const el of page.querySelectorAll<HTMLElement>('[style]')) el.style.color = ''; // was being carried
 		phase = 'done';
 		small = raised = stacked = true;
 		select = 'off';
@@ -333,7 +343,7 @@
 			await live(Promise.race([document.fonts.ready, sleep(1000)]));
 			phase = 'playing';
 			await tick();
-			if (tileLayer && overlay) await play(tileLayer, overlay);
+			if (swarm && overlay) await play(swarm, overlay);
 		} finally {
 			phase = 'done';
 		}
@@ -375,11 +385,6 @@
 	<main bind:this={main} class:done={phase === 'done'} class:small style:--accent={ACCENT}>
 		<h1 bind:this={heading}>
 			<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
-			{#if phase === 'playing'}
-				<svg bind:this={tileLayer} viewBox={VIEW_BOX} aria-hidden="true">
-					{#each tiles as points}<polygon {points} />{/each}
-				</svg>
-			{/if}
 		</h1>
 		<p bind:this={subtitle}>
 			<span><b>A <span class="underline">builder</span></b></span> <span>of</span> <span><b>pretty{#if !skipped}<canvas class="pop" aria-hidden="true"></canvas>{/if}</b></span> <span>things</span>
@@ -454,9 +459,7 @@
 	<div class="overlay" bind:this={overlay} style:--accent={ACCENT} aria-hidden="true">
 		<div class="box"><i>Name area</i></div>
 		<div class="box below"><i>Subtitle area</i></div>
-		{#each { length: AGENTS }}
-			{@render cursor()}
-		{/each}
+		<canvas class="tiles" bind:this={swarm}></canvas>
 	</div>
 {/if}
 
@@ -746,19 +749,6 @@
 		overflow: visible;
 	}
 
-	h1 svg {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		overflow: visible;
-	}
-
-	polygon {
-		fill: currentColor;
-		opacity: 0;
-	}
-
 	p {
 		width: fit-content;
 		margin: 0;
@@ -814,7 +804,7 @@
 		clip-path: inset(0 100% 0 0);
 	}
 
-	canvas {
+	p canvas {
 		position: absolute;
 		left: 50%;
 		bottom: 0.36em; /* the text's baseline */
@@ -840,6 +830,12 @@
 		inset: 0;
 		overflow: hidden;
 		pointer-events: none;
+	}
+
+	.tiles {
+		position: absolute;
+		width: 100%;
+		height: 100%;
 	}
 
 	.box {

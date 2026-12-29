@@ -1,6 +1,5 @@
 // The lettering in name.svg, cut into roughly square blocks.
 // Units match name.svg, with y = 0 at the top of the letters.
-export const VIEW_BOX = '5 -0.21 1420 132';
 
 type Rect = [x0: number, x1: number, y0: number, y1: number];
 type Glyph = { rects: Rect[]; extra?: string[] };
