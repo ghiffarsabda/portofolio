@@ -274,6 +274,7 @@
 		const step = <T,>(promise: Promise<T>) => Promise.race([promise, scared]);
 		let agent: Agent | undefined;
 		let opened = false;
+		let reading = matchMedia('(min-width: 56rem)').matches; // the visitor's mouse on the company keeps it open
 		try {
 			await step(wait(600));
 			if (expanded || company || stackList.matches(':hover')) return;
@@ -307,12 +308,12 @@
 			await step(glide(agent, v.left + v.width * rand(0.4, 0.7), clamp(v.top + rand(120, 260), innerHeight), 900));
 			await step(wait(1300));
 		} catch {
-			// scared off
+			reading = true; // scared off, maybe by scrolling through the story
 		} finally {
 			scare = undefined;
 			if (agent) {
 				if (!stackList.matches(':hover')) expanded = undefined;
-				if (opened && !document.querySelector('.company:hover, .panel:hover')) show();
+				if (opened && !(reading && document.querySelector('.company:hover, .panel:hover'))) show();
 				const exit = offscreen();
 				await glide(agent, exit.x, exit.y, 400, 'cubic-bezier(0.5, 0, 0.9, 0.5)');
 				haunting = false;
