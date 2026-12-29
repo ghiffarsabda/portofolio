@@ -28,6 +28,7 @@
 		loop(duration, [{ fill: '#555' }, { fill: '#555', offset: from }, { fill: '#ff4800', offset: from + 0.03 }, { fill: '#ff4800' }]);
 
 	// The conveyor belt moves whatever is on it in four goes, and stands still in between
+	// (714 around and 294 a round are both a whole number of treads)
 	const BELT = 6500;
 	const GOES = [0, 0.16, 0.28, 0.42, 0.56, 0.7, 0.92, 1];
 	const roll = (xs: number[], frame = (x: number): Keyframe => ({ transform: `translateX(${x}px)` })) =>
@@ -35,8 +36,6 @@
 			BELT,
 			GOES.map((offset, i) => ({ ...frame(xs[Math.ceil(i / 2)]), offset, easing: EASE }))
 		);
-	const belt = (direction: number) =>
-		roll([0, 84, 189, 294, 378], (x) => ({ strokeDashoffset: x * direction })); // 378: a whole number of treads
 
 	const shake = (from: number, size: number) =>
 		loop(BELT, [
@@ -85,32 +84,40 @@
 <ol>
 	<li class="tile">
 		<strong>Scanned PDF</strong>Basically a stack of blurry pictures. A normal extractor gets nothing out of it.
-		<svg class="scene belt" viewBox="0 0 300 138" aria-hidden="true" {@attach inView}>
-			<rect class="box" x="-10" y="86" width="320" height="16" />
-			{#each { length: 11 }, i}<circle class="roller" cx={i * 30} cy="94" r="4.5" />{/each}
-			<path class="tread" d="M-10 86h320" {@attach belt(-1)} />
-			<path class="tread" d="M-10 102h320" {@attach belt(1)} />
+		<svg class="scene belt" viewBox="-60 0 420 138" aria-hidden="true" {@attach inView}>
+			<rect class="box" x="-24" y="86" width="348" height="16" rx="8" />
+			{#each { length: 12 }, i}<circle class="roller" cx={-16 + (i * 332) / 11} cy="94" r="4.5" />{/each}
+			<path
+				class="tread"
+				pathLength="714"
+				d="M-16 86h332a8 8 0 0 1 0 16h-332a8 8 0 0 1 0-16z"
+				{@attach roll([0, -42, -147, -252, -294], (x) => ({ strokeDashoffset: x }))}
+			/>
 			<!-- In: rolls up, waits to be read, goes into the machine -->
-			<g {@attach roll([-84, 0, 105, 105, 105])}>
-				<path class="pdf" d="M27 30h26l13 13v38a3 3 0 0 1-3 3h-36a3 3 0 0 1-3-3v-48a3 3 0 0 1 3-3z" />
-				<path class="fold" d="M53 30l13 13h-10a3 3 0 0 1-3-3z" />
-				<text class="strong mid" x="45" y="68">PDF</text>
+			<g {@attach roll([-42, 0, 105, 105, 105])}>
+				<g {@attach show(BELT, 0)}>
+					<path class="pdf" d="M27 30h26l13 13v38a3 3 0 0 1-3 3h-36a3 3 0 0 1-3-3v-48a3 3 0 0 1 3-3z" />
+					<path class="fold" d="M53 30l13 13h-10a3 3 0 0 1-3-3z" />
+					<text class="strong mid" x="45" y="68">PDF</text>
+				</g>
 			</g>
 			<!-- Out: an empty page, that then leaves for the next file -->
-			<g {@attach roll([-105, -105, -105, 0, 84])}>
-				<g {@attach shake(0.72, 4)}>
-					<rect class="sheet" x="234" y="30" width="42" height="54" rx="3" />
-					<path class="error" d="M255 42l14 25h-28z" />
-					<path class="mark" d="M255 51v7M255 62v.5" />
+			<g {@attach roll([-105, -105, -105, 0, 42])}>
+				<g {@attach show(BELT, 0.5, 0.95)}>
+					<g {@attach shake(0.72, 4)}>
+						<rect class="sheet" x="234" y="30" width="42" height="54" rx="3" />
+						<path class="error" d="M255 42l14 25h-28z" />
+						<path class="mark" d="M255 51v7M255 62v.5" />
+					</g>
 				</g>
 			</g>
 			<g {@attach shake(0.45, 1.5)}>
-				<rect class="box" x="100" y="12" width="100" height="74" rx="8" />
-				<text class="mid" x="150" y="60">extractor</text>
-				<circle class="roller" cx="150" cy="32" r="5" />
-				<circle class="error" cx="150" cy="32" r="5" {@attach show(BELT, 0.42, 0.56)} />
+				<rect class="box" x="100" y="10" width="100" height="74" rx="8" />
+				<text class="mid" x="150" y="58">extractor</text>
+				<circle class="roller" cx="150" cy="30" r="5" />
+				<circle class="error" cx="150" cy="30" r="5" {@attach show(BELT, 0.42, 0.56)} />
 			</g>
-			<text x="10" y="126" {@attach show(BELT, 0.06, 0.38)}>ABCD_AnnualReport.pdf</text>
+			<text class="name mid" x="45" y="126" {@attach show(BELT, 0.06, 0.38)}>ABCD_AnnualReport.pdf</text>
 			<text class="mid strong" x="255" y="126" {@attach show(BELT, 0.7, 0.9)}>no text</text>
 		</svg>
 	</li>
@@ -332,12 +339,12 @@
 		border-radius: 0.75rem;
 	}
 
-	/* Runs from edge to edge */
 	.belt {
-		padding-inline: 0;
+		padding-inline: 0; /* the drawing has its own */
 	}
 
 	.tread {
+		fill: none;
 		stroke: #8a8a8a;
 		stroke-width: 3;
 		stroke-dasharray: 10 4;
@@ -363,6 +370,14 @@
 	@media (width < 79rem) {
 		text {
 			font-size: 14px;
+		}
+
+		.belt text {
+			font-size: 16px;
+		}
+
+		.name {
+			translate: 8px; /* clear of the edge */
 		}
 	}
 
