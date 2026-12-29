@@ -351,7 +351,7 @@
 						<text class="mid" x="112" y="21">How old is the board?</text>
 					</g>
 				</g>
-				<path class="pointer" d="M28 35.5v10m-4-4 4 4 4-4" {@attach show(AGENT, 0.09, 0.95)} />
+				<path class="pointer gray" d="M223 17h27v27m-5-5 5 5 5-5" {@attach show(AGENT, 0.11, 0.95)} />
 				<g {@attach show(AGENT, 0.11, 0.95)}>
 					<rect class="code" x="6" y="49" width="288" height="30" rx="15" />
 					<text
@@ -665,6 +665,10 @@
 		stroke-width: 2;
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+
+	.pointer.gray {
+		stroke: #8a8a8a;
 	}
 
 	.match .sheet {
