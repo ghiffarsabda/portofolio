@@ -3,7 +3,8 @@
 	// Canva SVG export, trimmed to the lettering
 	import name from '#lib/assets/name.svg?raw';
 	import { tiles, VIEW_BOX } from '#lib/name-tiles.ts';
-	import { barChart, coinStacks, flowerPop, impactDust, pixelScatter } from '#lib/pixel-effects.ts';
+	import { barChart, coinStacks, flowerPop } from '#lib/pixel-effects.ts';
+	import { stack } from '#lib/stack.ts';
 
 	type Agent = { el: Element; x: number; y: number };
 	type Box = HTMLElement | SVGElement;
@@ -13,6 +14,12 @@
 	const EASE = 'cubic-bezier(0.3, 0, 0.2, 1)';
 
 	let phase = $state<'idle' | 'playing' | 'done'>('idle');
+	let select = $state<'off' | 'dragging' | 'selected'>('off');
+	let small = $state(false);
+	let stacked = $state(false);
+	let stackList: HTMLElement;
+	let main: HTMLElement;
+	let selection = $state<HTMLElement>();
 	let heading: HTMLElement;
 	let subtitle: HTMLElement;
 	let tileLayer = $state<SVGSVGElement>();
@@ -39,13 +46,13 @@
 		return agent.el.animate({ transform: [from, to] }, { duration, easing: EASE }).finished;
 	}
 
-	/** Drag out a bounding box around `target`. */
-	async function drawBox(agent: Agent, box: HTMLElement, target: HTMLElement) {
+	/** Drag out a bounding box around `target`. `slow` stretches the timing. */
+	async function drawBox(agent: Agent, box: HTMLElement, target: HTMLElement, slow = 1) {
 		const pad = 8;
 		const r = target.getBoundingClientRect();
 		const [left, top] = [r.left - pad, r.top - pad];
 		const [width, height] = [r.width + pad * 2, r.height + pad * 2];
-		await move(agent, left, top, 300);
+		await move(agent, left, top, 300 * slow);
 		Object.assign(box.style, {
 			left: `${left}px`,
 			top: `${top}px`,
@@ -55,9 +62,9 @@
 		});
 		box.animate(
 			{ width: ['0px', `${width}px`], height: ['0px', `${height}px`] },
-			{ duration: 350, easing: EASE }
+			{ duration: 350 * slow, easing: EASE }
 		);
-		await move(agent, left + width, top + height, 350);
+		await move(agent, left + width, top + height, 350 * slow);
 	}
 
 	/** Pick `el` up near its slot and drag it home. `unit` = CSS px per unit of el's own space. */
@@ -115,19 +122,11 @@
 		});
 		await Promise.all(work);
 
-		// Everything is placed: scatter right away, while the boxes fade and the last cursors leave
+		// Everything is placed: fade the boxes and let the last cursors leave
 		for (const box of [nameBox, subtitleBox]) {
 			box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' });
 		}
-		// Swap the blocks for pixels in the same frame the canvas first draws
-		requestAnimationFrame(() => (tileLayer.style.opacity = '0'));
-		await pixelScatter(heading.querySelector('canvas')!, tiles);
-	}
-
-	/** Shake that dies down. Percentages keep it in proportion to the name. */
-	function shake(el: HTMLElement) {
-		const hits = [[0, 9], [-0.8, -7], [0.7, 5], [-0.5, -4], [0.3, 2], [0, 0]];
-		return el.animate({ transform: hits.map(([x, y]) => `translate(${x}%, ${y}%)`) }, 320).finished;
+		await sleep(300);
 	}
 
 	/** A line rushes in from the left, lingers under the word, then rushes out to the right. */
@@ -144,12 +143,8 @@
 		).finished;
 	}
 
-	/** The name's impact, then the subtitle's bold words show off. */
+	/** The subtitle's bold words show off. */
 	async function finale() {
-		await Promise.all([
-			shake(heading.querySelector<HTMLElement>('.name')!),
-			impactDust(heading.querySelector('canvas')!)
-		]);
 		const [pretty, scale, cheap] = subtitle.querySelectorAll('canvas');
 		await slideUnderline(subtitle.querySelector('.underline')!);
 		await flowerPop(pretty);
@@ -157,9 +152,48 @@
 		await coinStacks(cheap);
 	}
 
+	/** One cursor selects everything and drags the corner in, making room underneath. */
+	async function shrink(agent: Agent, box: HTMLElement) {
+		await drawBox(agent, box, main, 2);
+		select = 'selected';
+		await sleep(300);
+
+		const { width, height } = main.getBoundingClientRect();
+		const scale = Number(getComputedStyle(main).getPropertyValue('--small'));
+		const [dx, dy] = [width * (1 - scale), height * (1 - scale)];
+		const timing = { duration: 800, easing: EASE };
+		const from = { width: box.style.width, height: box.style.height };
+		const to = { width: `${parseFloat(from.width) - dx}px`, height: `${parseFloat(from.height) - dy}px` };
+		small = true;
+		main.animate({ scale: [1, scale] }, timing);
+		Object.assign(box.style, to);
+		box.animate([from, to], timing);
+		await move(agent, agent.x - dx, agent.y - dy, timing.duration);
+		await sleep(250);
+
+		box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' });
+	}
+
+	/** The same cursor marks out the stack area, then a small crew fills it in reading order. */
+	async function placeStack(agents: Agent[], box: HTMLElement) {
+		await drawBox(agents[0], box, stackList, 1.5);
+		const items = [...stackList.children].reverse() as HTMLElement[];
+		await Promise.all(
+			agents.map(async (agent, i) => {
+				await sleep(i * 60);
+				let el: HTMLElement | undefined;
+				while ((el = items.pop())) await place(agent, el, 1);
+				const exit = offscreen();
+				await move(agent, exit.x, exit.y, 400);
+			})
+		);
+		await box.animate({ opacity: [1, 0] }, { duration: 125, fill: 'forwards' }).finished;
+	}
+
 	onMount(async () => {
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			phase = 'done';
+			small = stacked = true;
 			return;
 		}
 		try {
@@ -173,26 +207,42 @@
 		}
 		await tick();
 		await finale();
+		select = 'dragging';
+		await tick();
+		if (selection) {
+			const agents = [...selection.querySelectorAll('.cursor')].map((el) => ({ el, ...offscreen() }));
+			const [selectBox, stackBox] = selection.querySelectorAll<HTMLElement>('.box');
+			await shrink(agents[0], selectBox);
+			await placeStack(agents, stackBox);
+		}
+		stacked = true;
+		select = 'off';
 	});
 </script>
 
-<main class:done={phase === 'done'} style:--accent={ACCENT}>
-	<h1 bind:this={heading}>
-		<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
-		<canvas class="pop dust" aria-hidden="true"></canvas>
-		{#if phase === 'playing'}
-			<svg bind:this={tileLayer} viewBox={VIEW_BOX} aria-hidden="true">
-				{#each tiles as points}<polygon {points} />{/each}
-			</svg>
-		{/if}
-	</h1>
-	<p bind:this={subtitle}>
-		<span><b>A <span class="underline">builder</span></b></span> <span>of</span> <span><b>pretty<canvas class="pop" aria-hidden="true"></canvas></b></span> <span>things</span>
-		<span>that</span><br />
-		<span>Runs</span> <span>at</span> <span><b>{#each 'scale' as letter}<span class="letter">{letter}</span>{/each}<canvas aria-hidden="true"></canvas></b>,</span> <span>and</span> <span>runs</span>
-		<span><b>cheap</b>.<canvas class="coins" aria-hidden="true"></canvas></span>
-	</p>
-</main>
+<div class="page">
+	<main bind:this={main} class:done={phase === 'done'} class:small style:--accent={ACCENT}>
+		<h1 bind:this={heading}>
+			<span class="name" role="img" aria-label="Ghiffar Sabda">{@html name}</span>
+			{#if phase === 'playing'}
+				<svg bind:this={tileLayer} viewBox={VIEW_BOX} aria-hidden="true">
+					{#each tiles as points}<polygon {points} />{/each}
+				</svg>
+			{/if}
+		</h1>
+		<p bind:this={subtitle}>
+			<span><b>A <span class="underline">builder</span></b></span> <span>of</span> <span><b>pretty<canvas class="pop" aria-hidden="true"></canvas></b></span> <span>things</span>
+			<span>that</span><br />
+			<span>Runs</span> <span>at</span> <span><b>{#each 'scale' as letter}<span class="letter">{letter}</span>{/each}<canvas aria-hidden="true"></canvas></b>,</span> <span>and</span> <span>runs</span>
+			<span><b>cheap</b>.<canvas class="coins" aria-hidden="true"></canvas></span>
+		</p>
+	</main>
+	<ul bind:this={stackList} class:stacked aria-label="Tech stack">
+		{#each stack as { name, icon }}
+			<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>{name}</li>
+		{/each}
+	</ul>
+</div>
 
 {#if phase === 'playing'}
 	<div class="overlay" bind:this={overlay} style:--accent={ACCENT} aria-hidden="true">
@@ -200,6 +250,24 @@
 		<div class="box below"><i>Subtitle area</i></div>
 		{#each { length: AGENTS }}
 			<svg class="cursor" viewBox="0 0 20 22">
+				<path d="M2 2v15.5l4.3-3.8 2.9 6.3 3-1.4-2.8-6.1H15z" />
+			</svg>
+		{/each}
+	</div>
+{/if}
+
+{#if select !== 'off'}
+	<div class="overlay" bind:this={selection} style:--accent={ACCENT} aria-hidden="true">
+		<div class="box" class:fill={select === 'dragging'}>
+			{#if select === 'selected'}
+				{#each [[0, 0], [100, 0], [0, 100], [100, 100]] as [x, y]}
+					<span class="handle" style:left="{x}%" style:top="{y}%"></span>
+				{/each}
+			{/if}
+		</div>
+		<div class="box"><i>Tech stack area</i></div>
+		{#each { length: 6 }}
+			<svg class="cursor" style:transform="translate(-40px, -40px)" viewBox="0 0 20 22">
 				<path d="M2 2v15.5l4.3-3.8 2.9 6.3 3-1.4-2.8-6.1H15z" />
 			</svg>
 		{/each}
@@ -215,9 +283,53 @@
 		background: #191919;
 	}
 
-	main {
+	.page {
+		position: relative;
 		width: min(48rem, 84vw);
 		color: #fff;
+		--small: 0.6;
+	}
+
+	main {
+		transform-origin: 0 0;
+	}
+
+	main.small {
+		scale: var(--small);
+	}
+
+	/* The subtitle is already small on phones */
+	@media (max-width: 40rem) {
+		.page {
+			--small: 0.85;
+		}
+	}
+
+	/* Sits right under the shrunken design; main keeps its full-size layout box */
+	ul {
+		position: absolute;
+		top: calc(100% * var(--small) + 2.75rem);
+		width: 100%;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(clamp(6rem, 26vw, 9rem), 1fr));
+		justify-items: start;
+		gap: 1.1rem 0;
+		font: 400 clamp(0.7rem, 2.9vw, 0.95rem) / 1.3 'TT Interphases Mono', 'Space Mono', monospace;
+	}
+
+	li {
+		display: flex;
+		align-items: center;
+		gap: 0.55em;
+	}
+
+	li svg {
+		width: 1.25em;
+		height: 1.25em;
+		fill: currentColor;
 	}
 
 	h1 {
@@ -258,7 +370,8 @@
 
 	/* Hidden until the swarm has built it; visible straight away without JS or with reduced motion */
 	@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-		main:not(.done) :is(.name, p > span) {
+		main:not(.done) :is(.name, p > span),
+		ul:not(.stacked) li {
 			opacity: 0;
 		}
 	}
@@ -296,11 +409,6 @@
 		translate: -50% 50%;
 	}
 
-	/* Same pixel size as the subtitle's effects */
-	.dust {
-		font-size: min(1.85rem, 3.23vw);
-	}
-
 	.coins {
 		left: calc(100% + 0.1em);
 		bottom: 0.28em; /* baseline, measured from the line box */
@@ -330,6 +438,20 @@
 		color: #191919;
 		font: 700 12px/1.3 'Space Mono', monospace;
 		white-space: nowrap;
+	}
+
+	.fill {
+		background: rgb(255 72 0 / 0.12);
+	}
+
+	.handle {
+		position: absolute;
+		width: 9px;
+		height: 9px;
+		box-sizing: border-box;
+		translate: -50% -50%;
+		background: #fff;
+		border: 1.5px solid var(--accent);
 	}
 
 	/* The gap above the subtitle is too tight for a label */
