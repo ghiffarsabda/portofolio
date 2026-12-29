@@ -614,7 +614,7 @@
 		font-size: 0.9em;
 		line-height: 1.45;
 		color: #b5b5b5;
-		text-wrap: pretty;
+		text-wrap: balance;
 	}
 
 	@media (min-width: 56rem) {
