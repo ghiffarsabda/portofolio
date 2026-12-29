@@ -620,7 +620,8 @@
 
 	@media (min-width: 56rem) {
 		.detail {
-			grid-template: 'logo name uses about' auto / auto auto minmax(0, 1fr) minmax(0, 1fr);
+			/* The same space on both sides of the list */
+			grid-template: 'logo name . uses . about' auto / auto auto 1fr auto 1fr auto;
 			column-gap: 0.9rem;
 		}
 
@@ -639,7 +640,6 @@
 			grid-template-rows: repeat(3, auto);
 			grid-auto-flow: column;
 			justify-content: start;
-			margin-left: 0.75rem;
 			font-size: 0.9em;
 		}
 
