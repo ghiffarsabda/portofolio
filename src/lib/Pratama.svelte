@@ -103,8 +103,7 @@
 </div>
 
 <style>
-	strong,
-	b {
+	strong {
 		color: #fff;
 	}
 

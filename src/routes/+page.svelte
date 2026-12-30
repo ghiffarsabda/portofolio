@@ -1200,9 +1200,9 @@
 
 	/* Between regular and the headings' bold, which Space Mono doesn't come in */
 	.story :global(b) {
-		color: #fff;
+		color: #dedede;
 		font-weight: 400;
-		-webkit-text-stroke: 0.35px;
+		-webkit-text-stroke: 0.25px;
 	}
 
 	.story :global(strong) {
